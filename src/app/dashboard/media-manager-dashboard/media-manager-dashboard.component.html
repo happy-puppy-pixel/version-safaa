@@ -1,0 +1,269 @@
+<div class="media-manager-dashboard">
+  <!-- Header -->
+  <header class="dashboard-header">
+    <div class="header-content">
+      <div>
+        <h1>Tableau de Bord - Responsable Média</h1>
+        <p class="subtitle">Gestion des publications, médias et événements</p>
+      </div>
+      <div class="quick-stats">
+        <div class="stat-item">
+          <span class="stat-number">{{ createdEvents.length }}</span>
+          <span class="stat-label">Événements</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenu principal -->
+  <main class="dashboard-content">
+    <!-- Contenu principal affiché par défaut -->
+    <section class="main-content">
+      <div class="section-header">
+        <h2>Tableau de Bord Média</h2>
+        <div class="header-actions">
+          <button class="btn-primary" (click)="showCreateSocialPostForm()">
+            <i class="fas fa-share-alt"></i>
+            Nouvelle publication
+          </button>
+          <button class="btn-secondary" (click)="showCreateVideoProjectForm()">
+            <i class="fas fa-video"></i>
+            Nouvelle vidéo
+          </button>
+        </div>
+      </div>
+
+      <!-- Statistiques principales -->
+      <div class="main-stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon facebook">
+            <i class="fab fa-facebook-f"></i>
+          </div>
+          <div class="stat-info">
+            <h3>{{ socialStats.facebook.followers }}</h3>
+            <p>Abonnés Facebook</p>
+            <span class="stat-trend positive">{{ socialStats.facebook.trend }}</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon instagram">
+            <i class="fab fa-instagram"></i>
+          </div>
+          <div class="stat-info">
+            <h3>{{ socialStats.instagram.followers }}</h3>
+            <p>Abonnés Instagram</p>
+            <span class="stat-trend positive">{{ socialStats.instagram.trend }}</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon production">
+            <i class="fas fa-video"></i>
+          </div>
+          <div class="stat-info">
+            <h3>{{ videoStats.totalVideos }}</h3>
+            <p>Vidéos produites</p>
+            <span class="stat-trend positive">+8 ce mois</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon views">
+            <i class="fas fa-eye"></i>
+          </div>
+          <div class="stat-info">
+            <h3>{{ videoStats.totalViews }}</h3>
+            <p>Vues totales</p>
+            <span class="stat-trend positive">+23.5%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Activités récentes -->
+      <div class="recent-activities">
+        <h3>Activités Récentes</h3>
+        <div class="activities-grid">
+          <!-- Publications récentes -->
+          <div class="activity-section">
+            <h4>Publications Récentes</h4>
+            <div class="recent-posts">
+              <div *ngFor="let post of socialPosts.slice(0, 3)" class="recent-post">
+                <div class="post-header">
+                  <span class="platform" [class]="post.platform">{{ post.platform.charAt(0).toUpperCase() + post.platform.slice(1) }}</span>
+                  <span class="date">{{ formatRelativeTime(post.date) }}</span>
+                </div>
+                <h5>{{ post.title }}</h5>
+                <p>{{ post.content | slice:0:100 }}{{ post.content.length > 100 ? '...' : '' }}</p>
+                <div class="post-stats">
+                  <span><i class="fas fa-heart"></i> {{ post.stats.likes }}</span>
+                  <span><i class="fas fa-comment"></i> {{ post.stats.comments }}</span>
+                  <span><i class="fas fa-share"></i> {{ post.stats.shares }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Projets vidéo récents -->
+          <div class="activity-section">
+            <h4>Projets Vidéo en Cours</h4>
+            <div class="recent-projects">
+              <div *ngFor="let project of videoProjects.slice(0, 3)" class="recent-project">
+                <div class="project-header">
+                  <span class="project-status" [class]="project.status.replace('-', '')">
+                    {{ getProjectStatusLabel(project.status) }}
+                  </span>
+                  <span class="progress">{{ project.progress }}%</span>
+                </div>
+                <h5>{{ project.title }}</h5>
+                <p>{{ project.description | slice:0:80 }}{{ project.description.length > 80 ? '...' : '' }}</p>
+                <div class="progress-bar">
+                  <div class="progress-fill" [style.width.%]="project.progress"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Campagnes actives -->
+          <div class="activity-section">
+            <h4>Campagnes Actives</h4>
+            <div class="recent-campaigns">
+              <div *ngFor="let campaign of getActiveCampaigns()" class="recent-campaign">
+                <div class="campaign-header">
+                  <span class="campaign-status active">{{ getCampaignStatusLabel(campaign.status) }}</span>
+                  <span class="days-left">{{ campaign.metrics.daysRemaining }}j restants</span>
+                </div>
+                <h5>{{ campaign.name }}</h5>
+                <p>{{ campaign.description | slice:0:80 }}{{ campaign.description.length > 80 ? '...' : '' }}</p>
+                <div class="campaign-progress">
+                  <span>{{ calculateCampaignProgress(campaign) }}% atteint</span>
+                  <span>{{ campaign.metrics.applications }}/{{ campaign.metrics.objective }} candidatures</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Formulaires flottants -->
+    <!-- Formulaire de création de publication -->
+    <div *ngIf="isCreatingSocialPost" class="form-container">
+      <div class="form-header">
+        <h3>Créer une nouvelle publication</h3>
+        <button class="btn-icon-sm btn-danger-icon" (click)="cancelSocialPost()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <form [formGroup]="socialPostForm" (ngSubmit)="createSocialPost()">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Plateforme</label>
+            <select formControlName="platform">
+              <option value="facebook">Facebook</option>
+              <option value="instagram">Instagram</option>
+              <option value="linkedin">LinkedIn</option>
+              <option value="twitter">Twitter</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Titre</label>
+            <input type="text" formControlName="title" placeholder="Titre de la publication">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Contenu</label>
+          <textarea formControlName="content" placeholder="Contenu de la publication..." rows="4"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Image URL</label>
+            <input type="text" formControlName="image" placeholder="URL de l'image (optionnel)">
+          </div>
+          <div class="form-group">
+            <label>Date de programmation</label>
+            <input type="datetime-local" formControlName="scheduledDate">
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Publier</button>
+          <button type="button" class="btn-secondary" (click)="cancelSocialPost()">Annuler</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Formulaire de création de projet vidéo -->
+    <div *ngIf="isCreatingVideoProject" class="form-container">
+      <div class="form-header">
+        <h3>Créer un nouveau projet vidéo</h3>
+        <button class="btn-icon-sm btn-danger-icon" (click)="cancelVideoProject()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <form [formGroup]="videoProjectForm" (ngSubmit)="createVideoProject()">
+        <div class="form-group">
+          <label>Titre du projet</label>
+          <input type="text" formControlName="title" placeholder="Titre du projet vidéo">
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea formControlName="description" placeholder="Description du projet..." rows="3"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Catégorie</label>
+            <select formControlName="category">
+              <option value="presentation">Présentation</option>
+              <option value="tutorial">Tutoriel</option>
+              <option value="event">Événement</option>
+              <option value="interview">Interview</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Durée estimée</label>
+            <input type="text" formControlName="estimatedDuration" placeholder="00:00">
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Créer le projet</button>
+          <button type="button" class="btn-secondary" (click)="cancelVideoProject()">Annuler</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Formulaire de création de campagne -->
+    <div *ngIf="isCreatingCampaign" class="form-container">
+      <div class="form-header">
+        <h3>Créer une nouvelle campagne</h3>
+        <button class="btn-icon-sm btn-danger-icon" (click)="cancelCampaign()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <form [formGroup]="campaignForm" (ngSubmit)="createCampaign()">
+        <div class="form-group">
+          <label>Nom de la campagne</label>
+          <input type="text" formControlName="name" placeholder="Nom de la campagne">
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea formControlName="description" placeholder="Description de la campagne..." rows="3"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Objectif</label>
+            <input type="number" formControlName="objective" placeholder="Nombre d'objectifs">
+          </div>
+          <div class="form-group">
+            <label>Date de début</label>
+            <input type="date" formControlName="startDate">
+          </div>
+          <div class="form-group">
+            <label>Date de fin</label>
+            <input type="date" formControlName="endDate">
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">Créer la campagne</button>
+          <button type="button" class="btn-secondary" (click)="cancelCampaign()">Annuler</button>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
