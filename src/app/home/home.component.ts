@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { ClubService, ClubResponse } from '../core/services/club.service';
 import { EventService, EventResponse } from '../core/services/event.service';
 import { PublicationService, Publication } from '../core/services/publication.service';
+import { ActivityFeedService, ActivityItem } from '../core/services/activity-feed.service';
 
 interface RecentActivity {
   club: ClubResponse;
@@ -638,6 +639,7 @@ export class HomeComponent implements OnInit, AfterViewInit {
   private readonly clubService        = inject(ClubService);
   private readonly eventService       = inject(EventService);
   private readonly publicationService = inject(PublicationService);
+  private readonly activityFeedService = inject(ActivityFeedService);
   // ✅ FIX: inject ElementRef pour accéder au :host scrollable
   private readonly elRef              = inject(ElementRef);
 
@@ -797,13 +799,28 @@ export class HomeComponent implements OnInit, AfterViewInit {
 
   private loadRecentActivities(): void {
     this.loading = true; this.error = '';
-    this.clubService.getAll().subscribe({
-      next: (clubs: ClubResponse[]) => {
-        const clubList = clubs || [];
-        this.recentActivities = clubList.slice(0, 6).map((club: ClubResponse) => ({ club, activity: this.generateMockActivity(club.name) }));
+    
+    // Use real activity feed service
+    this.activityFeedService.getRecentActivities(10).subscribe({
+      next: (activities: ActivityItem[]) => {
+        // Transform ActivityItem to RecentActivity format for compatibility with existing template
+        this.recentActivities = activities.slice(0, 6).map((activity: ActivityItem) => ({
+          club: { id: activity.clubId, name: activity.clubName, isActive: true } as ClubResponse,
+          activity: {
+            title: activity.title,
+            date: this.formatActivityDate(activity.date),
+            description: this.getActivityDescription(activity.type),
+            participants: this.getParticipantCount(activity.type),
+            reviews: this.getDefaultReviews()
+          }
+        }));
         this.loading = false;
       },
-      error: (e: any) => { console.error('Error loading clubs:', e); this.error = 'Erreur lors du chargement des activités récentes'; this.loading = false; }
+      error: (e: any) => { 
+        console.error('Error loading activities:', e); 
+        this.error = 'Erreur lors du chargement des activités récentes'; 
+        this.loading = false; 
+      }
     });
   }
 
@@ -835,5 +852,39 @@ export class HomeComponent implements OnInit, AfterViewInit {
     if (diffDays === 1) return 'Hier';
     if (diffDays < 7)   return `Il y a ${diffDays} jours`;
     return published.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  }
+
+  // Utility methods for ActivityFeedService integration
+  private formatActivityDate(dateString: string): string {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  private getActivityDescription(type: string): string {
+    const descriptions: Record<string, string> = {
+      'EVENT': 'Un nouvel événement a été créé avec succès',
+      'POST': 'Une nouvelle publication a été partagée',
+      'REALISATION': 'Une nouvelle réalisation a été ajoutée',
+      'VIDEO': 'Un nouveau projet vidéo a été complété'
+    };
+    return descriptions[type] || 'Nouvelle activité';
+  }
+
+  private getParticipantCount(type: string): number {
+    const counts: Record<string, number> = {
+      'EVENT': 25,
+      'POST': 0,
+      'REALISATION': 15,
+      'VIDEO': 10
+    };
+    return counts[type] || 0;
+  }
+
+  private getDefaultReviews(): Array<{ author: string; rating: number; comment: string; }> {
+    return [{
+      author: 'Membre du club',
+      rating: 5,
+      comment: 'Excellent!'
+    }];
   }
 }

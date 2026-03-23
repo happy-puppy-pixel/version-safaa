@@ -118,11 +118,11 @@ import { AuthService } from '../../core/services/auth.service';
                   <i class="fas fa-calendar-alt"></i>
                   Date de début *
                 </label>
-                <input 
-                  type="date" 
-                  [(ngModel)]="startDate" 
-                  name="startDate" 
-                  required 
+                <input
+                  type="date"
+                  [(ngModel)]="startDate"
+                  name="startDate"
+                  required
                   [min]="getMinDate()"
                   (change)="validateDates()"
                 />
@@ -133,11 +133,11 @@ import { AuthService } from '../../core/services/auth.service';
                   <i class="fas fa-calendar-check"></i>
                   Date de fin *
                 </label>
-                <input 
-                  type="date" 
-                  [(ngModel)]="endDate" 
-                  name="endDate" 
-                  required 
+                <input
+                  type="date"
+                  [(ngModel)]="endDate"
+                  name="endDate"
+                  required
                   [min]="startDate || getMinDate()"
                   (change)="validateDates()"
                 />
@@ -170,12 +170,12 @@ import { AuthService } from '../../core/services/auth.service';
   `,
   styles: [`
     .manage-roles-page {
-      max-width: 1200px;
+      width: 100%;
     }
 
     .page-header {
       margin-bottom: 2.5rem;
-      
+
       .header-content {
         display: flex;
         justify-content: space-between;
@@ -186,14 +186,14 @@ import { AuthService } from '../../core/services/auth.service';
 
       .header-left {
         flex: 1;
-        
+
         h1 {
           font-size: 2.5rem;
           font-weight: 700;
           color: var(--text);
           margin-bottom: 0.5rem;
         }
-        
+
         .subtitle {
           color: var(--text-light);
           font-size: 1.1rem;
@@ -246,7 +246,7 @@ import { AuthService } from '../../core/services/auth.service';
         padding: 0.75rem 1.25rem;
         border: 2px solid var(--accent);
         border-radius: var(--border-radius);
-        
+
         &:hover {
           color: var(--accent-dark);
           border-color: var(--accent-dark);
@@ -264,19 +264,19 @@ import { AuthService } from '../../core/services/auth.service';
       text-align: center;
       padding: 4rem 2rem;
       color: var(--text-light);
-      
+
       i {
         font-size: 3rem;
         margin-bottom: 1rem;
         color: var(--accent);
       }
     }
-    
+
     .error-message {
       background: rgba(255, 71, 87, 0.1);
       border-radius: var(--border-radius-lg);
       color: var(--danger);
-      
+
       i {
         color: var(--danger);
       }
@@ -289,7 +289,7 @@ import { AuthService } from '../../core/services/auth.service';
       box-shadow: 0 4px 16px var(--shadow);
       padding: 2rem;
       margin-bottom: 2rem;
-      
+
       h2 {
         font-size: 1.75rem;
         font-weight: 600;
@@ -312,7 +312,7 @@ import { AuthService } from '../../core/services/auth.service';
       border: 2px solid var(--border);
       border-radius: var(--border-radius);
       transition: var(--transition);
-      
+
       &:hover {
         border-color: var(--accent);
         box-shadow: 0 4px 12px var(--shadow);
@@ -330,7 +330,7 @@ import { AuthService } from '../../core/services/auth.service';
       margin-bottom: 1rem;
       flex-wrap: wrap;
       gap: 1rem;
-      
+
       h3 {
         font-size: 1.25rem;
         font-weight: 600;
@@ -348,7 +348,7 @@ import { AuthService } from '../../core/services/auth.service';
       display: flex;
       align-items: center;
       gap: 1rem;
-      
+
       i {
         color: var(--accent);
         font-size: 1.5rem;
@@ -377,7 +377,7 @@ import { AuthService } from '../../core/services/auth.service';
       gap: 0.5rem;
       cursor: pointer;
       transition: var(--transition);
-      
+
       &:hover {
         background: var(--danger);
         color: var(--white);
@@ -400,19 +400,19 @@ import { AuthService } from '../../core/services/auth.service';
       display: flex;
       flex-direction: column;
       gap: 0.5rem;
-      
+
       label {
         display: flex;
         align-items: center;
         gap: 0.5rem;
         font-weight: 600;
         color: var(--text);
-        
+
         i {
           color: var(--accent);
         }
       }
-      
+
       select,
       input[type="date"] {
         padding: 0.875rem 1rem;
@@ -421,7 +421,7 @@ import { AuthService } from '../../core/services/auth.service';
         font-size: 1rem;
         transition: var(--transition);
         font-family: inherit;
-        
+
         &:focus {
           outline: none;
           border-color: var(--accent);
@@ -455,7 +455,7 @@ import { AuthService } from '../../core/services/auth.service';
       background: transparent;
       border: 2px solid var(--border);
       color: var(--text-light);
-      
+
       &:hover {
         border-color: var(--text-light);
         color: var(--text);
@@ -465,12 +465,12 @@ import { AuthService } from '../../core/services/auth.service';
     .btn-assign {
       background: linear-gradient(135deg, var(--accent), var(--accent-dark));
       color: var(--white);
-      
+
       &:hover:not(:disabled) {
         transform: translateY(-2px);
         box-shadow: 0 4px 12px rgba(135, 206, 235, 0.4);
       }
-      
+
       &:disabled {
         opacity: 0.6;
         cursor: not-allowed;
@@ -523,7 +523,7 @@ import { AuthService } from '../../core/services/auth.service';
       .form-row {
         grid-template-columns: 1fr;
       }
-      
+
       .board-position-card {
         flex-direction: column;
         align-items: flex-start;
@@ -576,7 +576,7 @@ export class ManageRolesComponent implements OnInit {
   loadData(): void {
     this.loading = true;
     this.error = '';
-    
+
     this.clubService.getById(this.clubId).subscribe({
       next: (club) => {
         this.clubName = club.name;
@@ -679,7 +679,7 @@ export class ManageRolesComponent implements OnInit {
       error: (e) => {
         console.error('❌ Erreur lors de l\'attribution du rôle:', e);
         this.assigning = false;
-        
+
         if (e.status === 400) {
           // Erreur de validation - afficher les détails spécifiques
           const errorDetails = e.error?.errors || e.error?.message || e.error;
@@ -742,7 +742,7 @@ export class ManageRolesComponent implements OnInit {
 
   revokePosition(positionId: number): void {
     if (!confirm('Voulez-vous vraiment révoquer ce membre du bureau ?')) return;
-    
+
     this.boardService.revoke(positionId).subscribe({
       next: () => {
         this.loadBoardMembers();

@@ -1,269 +1,440 @@
-<div class="media-manager-dashboard">
-  <!-- Header -->
+<div class="media-dashboard">
+  <!-- ── TOAST NOTIFICATIONS ── -->
+  @if (toast) {
+    <div class="toast-container">
+      <div class="toast toast-{{ toast.type }}">
+        <i class="fas fa-{{ toast.type === 'success' ? 'check-circle' : 'exclamation-circle' }}"></i>
+        <span>{{ toast.message }}</span>
+      </div>
+    </div>
+  }
+
+  <!-- ── HEADER ── -->
   <header class="dashboard-header">
     <div class="header-content">
-      <div>
-        <h1>Tableau de Bord - Responsable Média</h1>
-        <p class="subtitle">Gestion des publications, médias et événements</p>
+      <div class="header-left">
+        <h1 class="page-title">
+          <i class="fas fa-broadcast-tower"></i>
+          Media Manager
+        </h1>
+        <p class="page-subtitle">Gérez vos posts, événements et projets vidéo</p>
       </div>
-      <div class="quick-stats">
-        <div class="stat-item">
-          <span class="stat-number">{{ createdEvents.length }}</span>
+      <div class="header-stats">
+        <div class="stat-card">
+          <span class="stat-number">{{ events.length }}</span>
           <span class="stat-label">Événements</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-number">{{ socialPosts.length }}</span>
+          <span class="stat-label">Posts</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-number">{{ videoProjects.length }}</span>
+          <span class="stat-label">Vidéos</span>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- Contenu principal -->
-  <main class="dashboard-content">
-    <!-- Contenu principal affiché par défaut -->
-    <section class="main-content">
+  <!-- ── MAIN CONTENT ── -->
+  <main class="dashboard-main">
+    
+    <!-- ── ÉVÉNEMENTS SECTION ── -->
+    <section class="dashboard-section" id="events">
       <div class="section-header">
-        <h2>Tableau de Bord Média</h2>
-        <div class="header-actions">
-          <button class="btn-primary" (click)="showCreateSocialPostForm()">
-            <i class="fas fa-share-alt"></i>
-            Nouvelle publication
-          </button>
-          <button class="btn-secondary" (click)="showCreateVideoProjectForm()">
-            <i class="fas fa-video"></i>
-            Nouvelle vidéo
-          </button>
+        <div class="section-title">
+          <i class="fas fa-calendar-alt"></i>
+          <h2>Événements</h2>
         </div>
+        <button class="btn-primary" (click)="createEvent()">
+          <i class="fas fa-plus"></i>
+          Nouvel Événement
+        </button>
       </div>
 
-      <!-- Statistiques principales -->
-      <div class="main-stats-grid">
-        <div class="stat-card">
-          <div class="stat-icon facebook">
-            <i class="fab fa-facebook-f"></i>
-          </div>
-          <div class="stat-info">
-            <h3>{{ socialStats.facebook.followers }}</h3>
-            <p>Abonnés Facebook</p>
-            <span class="stat-trend positive">{{ socialStats.facebook.trend }}</span>
-          </div>
+      @if (isLoadingEvents) {
+        <div class="loading-state">
+          <i class="fas fa-spinner fa-spin"></i>
+          <span>Chargement des événements...</span>
         </div>
-        <div class="stat-card">
-          <div class="stat-icon instagram">
-            <i class="fab fa-instagram"></i>
-          </div>
-          <div class="stat-info">
-            <h3>{{ socialStats.instagram.followers }}</h3>
-            <p>Abonnés Instagram</p>
-            <span class="stat-trend positive">{{ socialStats.instagram.trend }}</span>
-          </div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon production">
-            <i class="fas fa-video"></i>
-          </div>
-          <div class="stat-info">
-            <h3>{{ videoStats.totalVideos }}</h3>
-            <p>Vidéos produites</p>
-            <span class="stat-trend positive">+8 ce mois</span>
-          </div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon views">
-            <i class="fas fa-eye"></i>
-          </div>
-          <div class="stat-info">
-            <h3>{{ videoStats.totalViews }}</h3>
-            <p>Vues totales</p>
-            <span class="stat-trend positive">+23.5%</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Activités récentes -->
-      <div class="recent-activities">
-        <h3>Activités Récentes</h3>
-        <div class="activities-grid">
-          <!-- Publications récentes -->
-          <div class="activity-section">
-            <h4>Publications Récentes</h4>
-            <div class="recent-posts">
-              <div *ngFor="let post of socialPosts.slice(0, 3)" class="recent-post">
-                <div class="post-header">
-                  <span class="platform" [class]="post.platform">{{ post.platform.charAt(0).toUpperCase() + post.platform.slice(1) }}</span>
-                  <span class="date">{{ formatRelativeTime(post.date) }}</span>
+      } @else {
+        @if (isCreatingEvent || isEditingEvent) {
+          <div class="form-card">
+            <h3>{{ isEditingEvent ? 'Modifier' : 'Créer' }} un événement</h3>
+            <form [formGroup]="eventForm" (ngSubmit)="submitEvent()" class="event-form">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>Titre *</label>
+                  <input type="text" formControlName="title" placeholder="Titre de l'événement" />
+                  @if (eventForm.get('title')?.invalid && eventForm.get('title')?.touched) {
+                    <small class="error-text">Le titre est requis</small>
+                  }
                 </div>
-                <h5>{{ post.title }}</h5>
-                <p>{{ post.content | slice:0:100 }}{{ post.content.length > 100 ? '...' : '' }}</p>
-                <div class="post-stats">
-                  <span><i class="fas fa-heart"></i> {{ post.stats.likes }}</span>
-                  <span><i class="fas fa-comment"></i> {{ post.stats.comments }}</span>
-                  <span><i class="fas fa-share"></i> {{ post.stats.shares }}</span>
+                <div class="form-group">
+                  <label>Date de début *</label>
+                  <input type="datetime-local" formControlName="startDate" />
+                  @if (eventForm.get('startDate')?.invalid && eventForm.get('startDate')?.touched) {
+                    <small class="error-text">La date de début est requise</small>
+                  }
+                </div>
+                <div class="form-group">
+                  <label>Date de fin</label>
+                  <input type="datetime-local" formControlName="endDate" />
+                </div>
+                <div class="form-group">
+                  <label>Lieu *</label>
+                  <input type="text" formControlName="location" placeholder="Lieu de l'événement" />
+                  @if (eventForm.get('location')?.invalid && eventForm.get('location')?.touched) {
+                    <small class="error-text">Le lieu est requis</small>
+                  }
+                </div>
+                <div class="form-group">
+                  <label>Type</label>
+                  <select formControlName="type">
+                    <option value="ACADEMIC">Académique</option>
+                    <option value="FESTIVE">Festif</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Capacité max</label>
+                  <input type="number" formControlName="maxParticipants" min="1" />
                 </div>
               </div>
-            </div>
+              <div class="form-actions">
+                <button type="button" class="btn-secondary" (click)="cancelEvent()">Annuler</button>
+                <button type="submit" class="btn-primary" [disabled]="eventForm.invalid">
+                  <i class="fas fa-save"></i>
+                  {{ isEditingEvent ? 'Mettre à jour' : 'Créer' }}
+                </button>
+              </div>
+            </form>
           </div>
+        }
 
-          <!-- Projets vidéo récents -->
-          <div class="activity-section">
-            <h4>Projets Vidéo en Cours</h4>
-            <div class="recent-projects">
-              <div *ngFor="let project of videoProjects.slice(0, 3)" class="recent-project">
-                <div class="project-header">
-                  <span class="project-status" [class]="project.status.replace('-', '')">
-                    {{ getProjectStatusLabel(project.status) }}
-                  </span>
-                  <span class="progress">{{ project.progress }}%</span>
+        <div class="cards-grid">
+          @for (event of events; track event.id) {
+            <div class="content-card">
+              <div class="card-header">
+                <h3>{{ event.title }}</h3>
+                <span class="status-badge status-{{ event.type?.toLowerCase() }}">
+                  {{ event.type === 'ACADEMIC' ? 'Académique' : 'Festif' }}
+                </span>
+              </div>
+              <div class="card-body">
+                <div class="event-meta">
+                  <div class="meta-item">
+                    <i class="fas fa-calendar"></i>
+                    <span>{{ formatDate(event.startDate) }}</span>
+                  </div>
+                  <div class="meta-item">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span>{{ event.location }}</span>
+                  </div>
+                  <div class="meta-item">
+                    <i class="fas fa-users"></i>
+                    <span>{{ event.maxParticipants }} places</span>
+                  </div>
                 </div>
-                <h5>{{ project.title }}</h5>
-                <p>{{ project.description | slice:0:80 }}{{ project.description.length > 80 ? '...' : '' }}</p>
-                <div class="progress-bar">
-                  <div class="progress-fill" [style.width.%]="project.progress"></div>
-                </div>
+                <p class="card-description">{{ event.description }}</p>
+              </div>
+              <div class="card-actions">
+                <button class="btn-secondary" (click)="editEvent(event)">
+                  <i class="fas fa-edit"></i>
+                </button>
+                <button class="btn-danger" (click)="deleteEvent(event)">
+                  <i class="fas fa-trash"></i>
+                </button>
               </div>
             </div>
-          </div>
-
-          <!-- Campagnes actives -->
-          <div class="activity-section">
-            <h4>Campagnes Actives</h4>
-            <div class="recent-campaigns">
-              <div *ngFor="let campaign of getActiveCampaigns()" class="recent-campaign">
-                <div class="campaign-header">
-                  <span class="campaign-status active">{{ getCampaignStatusLabel(campaign.status) }}</span>
-                  <span class="days-left">{{ campaign.metrics.daysRemaining }}j restants</span>
-                </div>
-                <h5>{{ campaign.name }}</h5>
-                <p>{{ campaign.description | slice:0:80 }}{{ campaign.description.length > 80 ? '...' : '' }}</p>
-                <div class="campaign-progress">
-                  <span>{{ calculateCampaignProgress(campaign) }}% atteint</span>
-                  <span>{{ campaign.metrics.applications }}/{{ campaign.metrics.objective }} candidatures</span>
-                </div>
-              </div>
+          } @empty {
+            <div class="empty-state">
+              <i class="fas fa-calendar-times"></i>
+              <h3>Aucun événement</h3>
+              <p>Commencez par créer votre premier événement</p>
             </div>
-          </div>
+          }
         </div>
-      </div>
+      }
     </section>
 
-    <!-- Formulaires flottants -->
-    <!-- Formulaire de création de publication -->
-    <div *ngIf="isCreatingSocialPost" class="form-container">
-      <div class="form-header">
-        <h3>Créer une nouvelle publication</h3>
-        <button class="btn-icon-sm btn-danger-icon" (click)="cancelSocialPost()">
-          <i class="fas fa-times"></i>
+    <!-- ── POSTS SOCIAUX SECTION ── -->
+    <section class="dashboard-section" id="social-posts">
+      <div class="section-header">
+        <div class="section-title">
+          <i class="fas fa-share-alt"></i>
+          <h2>Posts Sociaux</h2>
+        </div>
+        <button class="btn-primary" (click)="createSocialPost()">
+          <i class="fas fa-plus"></i>
+          Nouveau Post
         </button>
       </div>
-      <form [formGroup]="socialPostForm" (ngSubmit)="createSocialPost()">
-        <div class="form-row">
-          <div class="form-group">
-            <label>Plateforme</label>
-            <select formControlName="platform">
-              <option value="facebook">Facebook</option>
-              <option value="instagram">Instagram</option>
-              <option value="linkedin">LinkedIn</option>
-              <option value="twitter">Twitter</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Titre</label>
-            <input type="text" formControlName="title" placeholder="Titre de la publication">
-          </div>
-        </div>
-        <div class="form-group">
-          <label>Contenu</label>
-          <textarea formControlName="content" placeholder="Contenu de la publication..." rows="4"></textarea>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>Image URL</label>
-            <input type="text" formControlName="image" placeholder="URL de l'image (optionnel)">
-          </div>
-          <div class="form-group">
-            <label>Date de programmation</label>
-            <input type="datetime-local" formControlName="scheduledDate">
-          </div>
-        </div>
-        <div class="form-actions">
-          <button type="submit" class="btn-primary">Publier</button>
-          <button type="button" class="btn-secondary" (click)="cancelSocialPost()">Annuler</button>
-        </div>
-      </form>
-    </div>
 
-    <!-- Formulaire de création de projet vidéo -->
-    <div *ngIf="isCreatingVideoProject" class="form-container">
-      <div class="form-header">
-        <h3>Créer un nouveau projet vidéo</h3>
-        <button class="btn-icon-sm btn-danger-icon" (click)="cancelVideoProject()">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
-      <form [formGroup]="videoProjectForm" (ngSubmit)="createVideoProject()">
-        <div class="form-group">
-          <label>Titre du projet</label>
-          <input type="text" formControlName="title" placeholder="Titre du projet vidéo">
+      @if (isLoadingPosts) {
+        <div class="loading-state">
+          <i class="fas fa-spinner fa-spin"></i>
+          <span>Chargement des posts...</span>
         </div>
-        <div class="form-group">
-          <label>Description</label>
-          <textarea formControlName="description" placeholder="Description du projet..." rows="3"></textarea>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>Catégorie</label>
-            <select formControlName="category">
-              <option value="presentation">Présentation</option>
-              <option value="tutorial">Tutoriel</option>
-              <option value="event">Événement</option>
-              <option value="interview">Interview</option>
-            </select>
+      } @else {
+        @if (isCreatingPost || isEditingPost) {
+          <div class="form-card">
+            <h3>{{ isEditingPost ? 'Modifier' : 'Créer' }} un post</h3>
+            <form [formGroup]="postForm" (ngSubmit)="submitSocialPost()" class="post-form">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>Plateforme *</label>
+                  <select formControlName="platform">
+                    <option value="FACEBOOK">Facebook</option>
+                    <option value="INSTAGRAM">Instagram</option>
+                    <option value="LINKEDIN">LinkedIn</option>
+                    <option value="TWITTER">Twitter</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Statut *</label>
+                  <select formControlName="status">
+                    <option value="DRAFT">Brouillon</option>
+                    <option value="PUBLISHED">Publié</option>
+                    <option value="SCHEDULED">Programmé</option>
+                  </select>
+                </div>
+                <div class="form-group full-width">
+                  <label>Titre *</label>
+                  <input type="text" formControlName="title" placeholder="Titre du post" />
+                  @if (postForm.get('title')?.invalid && postForm.get('title')?.touched) {
+                    <small class="error-text">Le titre doit contenir au moins 3 caractères</small>
+                  }
+                </div>
+                <div class="form-group full-width">
+                  <label>Contenu *</label>
+                  <textarea formControlName="content" placeholder="Contenu du post" rows="4"></textarea>
+                  @if (postForm.get('content')?.invalid && postForm.get('content')?.touched) {
+                    <small class="error-text">Le contenu doit contenir au moins 10 caractères</small>
+                  }
+                </div>
+                <div class="form-group full-width">
+                  <label>URL de l'image</label>
+                  <input type="url" formControlName="imageUrl" placeholder="https://example.com/image.jpg" />
+                </div>
+                @if (postForm.get('status')?.value === 'SCHEDULED') {
+                  <div class="form-group full-width">
+                    <label>Date de programmation *</label>
+                    <input type="datetime-local" formControlName="scheduledDate" />
+                  </div>
+                }
+              </div>
+              <div class="form-actions">
+                <button type="button" class="btn-secondary" (click)="cancelSocialPost()">Annuler</button>
+                <button type="submit" class="btn-primary" [disabled]="postForm.invalid">
+                  <i class="fas fa-save"></i>
+                  {{ isEditingPost ? 'Mettre à jour' : 'Créer' }}
+                </button>
+              </div>
+            </form>
           </div>
-          <div class="form-group">
-            <label>Durée estimée</label>
-            <input type="text" formControlName="estimatedDuration" placeholder="00:00">
-          </div>
-        </div>
-        <div class="form-actions">
-          <button type="submit" class="btn-primary">Créer le projet</button>
-          <button type="button" class="btn-secondary" (click)="cancelVideoProject()">Annuler</button>
-        </div>
-      </form>
-    </div>
+        }
 
-    <!-- Formulaire de création de campagne -->
-    <div *ngIf="isCreatingCampaign" class="form-container">
-      <div class="form-header">
-        <h3>Créer une nouvelle campagne</h3>
-        <button class="btn-icon-sm btn-danger-icon" (click)="cancelCampaign()">
-          <i class="fas fa-times"></i>
+        <div class="cards-grid">
+          @for (post of socialPosts; track post.id) {
+            <div class="content-card">
+              <div class="card-header">
+                <div class="post-header">
+                  <i class="{{ getPlatformIcon(post.platform) }} platform-icon"></i>
+                  <h3>{{ post.title }}</h3>
+                </div>
+                <span class="status-badge status-{{ post.status.toLowerCase() }}">
+                  {{ post.status === 'PUBLISHED' ? 'Publié' : post.status === 'SCHEDULED' ? 'Programmé' : 'Brouillon' }}
+                </span>
+              </div>
+              <div class="card-body">
+                @if (post.imageUrl) {
+                  <div class="post-image">
+                    <img [src]="post.imageUrl" [alt]="post.title" />
+                  </div>
+                }
+                <p class="card-description">{{ post.content }}</p>
+                <div class="post-meta">
+                  <div class="meta-item">
+                    <i class="fas fa-calendar"></i>
+                    <span>{{ formatDate(post.createdAt) }}</span>
+                  </div>
+                  <div class="post-stats">
+                    <span class="stat-item">
+                      <i class="fas fa-heart"></i>
+                      {{ post.likes }}
+                    </span>
+                    <span class="stat-item">
+                      <i class="fas fa-comment"></i>
+                      {{ post.comments }}
+                    </span>
+                    <span class="stat-item">
+                      <i class="fas fa-share"></i>
+                      {{ post.shares }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div class="card-actions">
+                <button class="btn-secondary" (click)="editSocialPost(post)">
+                  <i class="fas fa-edit"></i>
+                </button>
+                <button class="btn-secondary" (click)="duplicateSocialPost(post)">
+                  <i class="fas fa-copy"></i>
+                </button>
+                <button class="btn-danger" (click)="deleteSocialPost(post)">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            </div>
+          } @empty {
+            <div class="empty-state">
+              <i class="fas fa-share-alt"></i>
+              <h3>Aucun post</h3>
+              <p>Commencez par créer votre premier post</p>
+            </div>
+          }
+        </div>
+      }
+    </section>
+
+    <!-- ── PROJETS VIDÉO SECTION ── -->
+    <section class="dashboard-section" id="video-projects">
+      <div class="section-header">
+        <div class="section-title">
+          <i class="fas fa-video"></i>
+          <h2>Projets Vidéo</h2>
+        </div>
+        <button class="btn-primary" (click)="createVideoProject()">
+          <i class="fas fa-plus"></i>
+          Nouveau Projet
         </button>
       </div>
-      <form [formGroup]="campaignForm" (ngSubmit)="createCampaign()">
-        <div class="form-group">
-          <label>Nom de la campagne</label>
-          <input type="text" formControlName="name" placeholder="Nom de la campagne">
+
+      @if (isLoadingVideos) {
+        <div class="loading-state">
+          <i class="fas fa-spinner fa-spin"></i>
+          <span>Chargement des projets vidéo...</span>
         </div>
-        <div class="form-group">
-          <label>Description</label>
-          <textarea formControlName="description" placeholder="Description de la campagne..." rows="3"></textarea>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>Objectif</label>
-            <input type="number" formControlName="objective" placeholder="Nombre d'objectifs">
+      } @else {
+        @if (isCreatingVideo || isEditingVideo) {
+          <div class="form-card">
+            <h3>{{ isEditingVideo ? 'Modifier' : 'Créer' }} un projet vidéo</h3>
+            <form [formGroup]="videoForm" (ngSubmit)="submitVideoProject()" class="video-form">
+              <div class="form-grid">
+                <div class="form-group full-width">
+                  <label>Titre *</label>
+                  <input type="text" formControlName="title" placeholder="Titre du projet" />
+                  @if (videoForm.get('title')?.invalid && videoForm.get('title')?.touched) {
+                    <small class="error-text">Le titre doit contenir au moins 3 caractères</small>
+                  }
+                </div>
+                <div class="form-group full-width">
+                  <label>Description *</label>
+                  <textarea formControlName="description" placeholder="Description du projet" rows="3"></textarea>
+                  @if (videoForm.get('description')?.invalid && videoForm.get('description')?.touched) {
+                    <small class="error-text">La description doit contenir au moins 10 caractères</small>
+                  }
+                </div>
+                <div class="form-group">
+                  <label>Catégorie *</label>
+                  <select formControlName="category">
+                    <option value="Promotionnel">Promotionnel</option>
+                    <option value="Éducatif">Éducatif</option>
+                    <option value="Événementiel">Événementiel</option>
+                    <option value="Institutionnel">Institutionnel</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Durée estimée (min) *</label>
+                  <input type="number" formControlName="estimatedDuration" min="1" />
+                </div>
+                <div class="form-group">
+                  <label>Statut *</label>
+                  <select formControlName="status">
+                    <option value="PLANNING">Planification</option>
+                    <option value="IN_PRODUCTION">Production</option>
+                    <option value="EDITING">Montage</option>
+                    <option value="COMPLETED">Terminé</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Progression (%)</label>
+                  <input type="number" formControlName="progress" min="0" max="100" />
+                </div>
+                <div class="form-group full-width">
+                  <label>URL de la miniature</label>
+                  <input type="url" formControlName="thumbnailUrl" placeholder="https://example.com/thumbnail.jpg" />
+                </div>
+              </div>
+              <div class="form-actions">
+                <button type="button" class="btn-secondary" (click)="cancelVideoProject()">Annuler</button>
+                <button type="submit" class="btn-primary" [disabled]="videoForm.invalid">
+                  <i class="fas fa-save"></i>
+                  {{ isEditingVideo ? 'Mettre à jour' : 'Créer' }}
+                </button>
+              </div>
+            </form>
           </div>
-          <div class="form-group">
-            <label>Date de début</label>
-            <input type="date" formControlName="startDate">
-          </div>
-          <div class="form-group">
-            <label>Date de fin</label>
-            <input type="date" formControlName="endDate">
-          </div>
+        }
+
+        <div class="cards-grid">
+          @for (video of videoProjects; track video.id) {
+            <div class="content-card">
+              <div class="card-header">
+                <h3>{{ video.title }}</h3>
+                <span class="status-badge status-{{ video.status.toLowerCase().replace('_', '-') }}">
+                  {{ video.status === 'PLANNING' ? 'Planification' : video.status === 'IN_PRODUCTION' ? 'Production' : video.status === 'EDITING' ? 'Montage' : 'Terminé' }}
+                </span>
+              </div>
+              <div class="card-body">
+                @if (video.thumbnailUrl) {
+                  <div class="video-thumbnail">
+                    <img [src]="video.thumbnailUrl" [alt]="video.title" />
+                  </div>
+                }
+                <p class="card-description">{{ video.description }}</p>
+                <div class="video-meta">
+                  <div class="meta-item">
+                    <i class="fas fa-clock"></i>
+                    <span>{{ video.estimatedDuration }} min</span>
+                  </div>
+                  <div class="meta-item">
+                    <i class="fas fa-tag"></i>
+                    <span>{{ video.category }}</span>
+                  </div>
+                </div>
+                <div class="progress-section">
+                  <div class="progress-header">
+                    <span>Progression</span>
+                    <span>{{ video.progress }}%</span>
+                  </div>
+                  <div class="progress-bar">
+                    <div class="progress-fill" [style.width.%]="video.progress"></div>
+                  </div>
+                  <div class="progress-actions">
+                    <button class="btn-small" (click)="updateVideoProgress(video, Math.max(0, video.progress - 10))">-10%</button>
+                    <button class="btn-small" (click)="updateVideoProgress(video, Math.min(100, video.progress + 10))">+10%</button>
+                  </div>
+                </div>
+              </div>
+              <div class="card-actions">
+                <button class="btn-secondary" (click)="editVideoProject(video)">
+                  <i class="fas fa-edit"></i>
+                </button>
+                <button class="btn-danger" (click)="deleteVideoProject(video)">
+                  <i class="fas fa-trash"></i>
+                </button>
+              </div>
+            </div>
+          } @empty {
+            <div class="empty-state">
+              <i class="fas fa-video"></i>
+              <h3>Aucun projet vidéo</h3>
+              <p>Commencez par créer votre premier projet vidéo</p>
+            </div>
+          }
         </div>
-        <div class="form-actions">
-          <button type="submit" class="btn-primary">Créer la campagne</button>
-          <button type="button" class="btn-secondary" (click)="cancelCampaign()">Annuler</button>
-        </div>
-      </form>
-    </div>
+      }
+    </section>
   </main>
 </div>

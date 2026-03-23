@@ -97,7 +97,7 @@ import { ClubProposalService } from '../../core/services/club-proposal.service';
   `,
   styles: [`
     .propose-club-page {
-      max-width: 800px;
+      width: 100%;
     }
 
     .page-header {

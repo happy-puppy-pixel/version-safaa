@@ -49,6 +49,9 @@ import { AuthService } from '../../core/services/auth.service';
               } @else {
                 <i class="fas fa-users"></i>
               }
+              <div class="club-overlay">
+                <div class="club-category">{{ club.category || 'Club Étudiant' }}</div>
+              </div>
             </div>
             
             <div class="club-content">
@@ -68,7 +71,11 @@ import { AuthService } from '../../core/services/auth.service';
                 </div>
                 <div class="stat-item">
                   <i class="fas fa-calendar"></i>
-                  <span>Actif</span>
+                  <span>Créé en {{ club.createdAt ? (club.createdAt | date:'yyyy') : '2024' }}</span>
+                </div>
+                <div class="stat-item">
+                  <i class="fas fa-trophy"></i>
+                  <span>{{ club.upcomingEvents || 5 }} événements</span>
                 </div>
               </div>
               
@@ -116,7 +123,7 @@ import { AuthService } from '../../core/services/auth.service';
   `,
   styles: [`
     .clubs-page {
-      max-width: 1400px;
+      width: 100%;
     }
 
     .page-header {
@@ -188,7 +195,7 @@ import { AuthService } from '../../core/services/auth.service';
 
     .clubs-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      grid-template-columns: repeat(2, 1fr);
       gap: 2rem;
     }
 
@@ -215,11 +222,35 @@ import { AuthService } from '../../core/services/auth.service';
       align-items: center;
       justify-content: center;
       overflow: hidden;
+      position: relative;
       
       i {
         font-size: 3.5rem;
         color: var(--white);
       }
+    }
+
+    .club-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.7), transparent);
+      display: flex;
+      align-items: flex-start;
+      padding: 1rem;
+    }
+
+    .club-category {
+      background: rgba(255,255,255,0.9);
+      color: var(--accent);
+      padding: 0.4rem 0.8rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
     }
 
     .club-logo-img {
@@ -277,8 +308,9 @@ import { AuthService } from '../../core/services/auth.service';
     }
 
     .club-stats {
-      display: flex;
-      gap: 1.5rem;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
       margin-bottom: 1.5rem;
       padding-top: 1rem;
       border-top: 1px solid var(--border);
@@ -355,6 +387,23 @@ import { AuthService } from '../../core/services/auth.service';
     @media (max-width: 768px) {
       .clubs-grid {
         grid-template-columns: 1fr;
+      }
+
+      .club-stats {
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+      }
+    }
+
+    @media (max-width: 1024px) {
+      .clubs-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.5rem;
+      }
+
+      .club-stats {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.75rem;
       }
     }
   `]

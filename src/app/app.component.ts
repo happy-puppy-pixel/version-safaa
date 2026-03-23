@@ -4,12 +4,14 @@ import { Router, RouterModule, NavigationEnd } from '@angular/router';
 import { AuthService } from './core/services/auth.service';
 import { RoleService } from './core/services/role.service';
 import { UserService } from './core/services/user.service';
+import { PresidentTabService, PresidentTabId } from './core/services/president-tab.service';
 import { filter } from 'rxjs/operators';
+import { BackToTopComponent } from './shared/components/back-to-top/back-to-top.component';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, BackToTopComponent],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss']
 })
@@ -18,6 +20,7 @@ export class AppComponent implements OnInit {
   private readonly roleService = inject(RoleService);
   private readonly userService = inject(UserService);
   private readonly router = inject(Router);
+  private readonly presidentTabService = inject(PresidentTabService);
 
   showHelpModal = false;
   notifications: any[] = [];
@@ -124,6 +127,27 @@ export class AppComponent implements OnInit {
   }
 
   // ========== MÉTHODES DE NAVIGATION ==========
+
+  /** Navigate to president dashboard and switch to the given tab (sidebar uses this instead of route links). */
+  goToPresidentTab(tab: PresidentTabId): void {
+    this.presidentTabService.setTab(tab);
+    if (!this.currentPath.includes('/dashboard/president')) {
+      this.router.navigate(['/dashboard/president']);
+    }
+  }
+
+  isHomePage(): boolean {
+    return !this.currentPath.includes('/dashboard') &&
+      !this.currentPath.includes('/auth') &&
+      !this.currentPath.includes('/login') &&
+      !this.currentPath.includes('/clubs') &&
+      !this.currentPath.includes('/events') &&
+      !this.currentPath.includes('/admin') &&
+      !this.currentPath.includes('/members') &&
+      !this.currentPath.includes('/settings') &&
+      !this.currentPath.includes('/payments') &&
+      !this.currentPath.includes('/access-denied');
+  }
 
   isDashboardPage(): boolean {
     return this.currentPath.includes('/dashboard');

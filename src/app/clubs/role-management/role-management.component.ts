@@ -45,7 +45,7 @@ import { AuthService } from '../../core/services/auth.service';
                   <p class="club-description">{{ club.description || 'Aucune description' }}</p>
                 </div>
               </div>
-              
+
               <div class="club-stats">
                 <div class="stat">
                   <i class="fas fa-user-friends"></i>
@@ -80,21 +80,20 @@ import { AuthService } from '../../core/services/auth.service';
   `,
   styles: [`
     .role-management-page {
-      max-width: 1200px;
-      margin: 0 auto;
+      width: 100%;
       padding: 2rem;
     }
 
     .page-header {
       margin-bottom: 2.5rem;
-      
+
       h1 {
         font-size: 2.5rem;
         font-weight: 700;
         color: var(--text);
         margin-bottom: 0.5rem;
       }
-      
+
       .subtitle {
         color: var(--text-light);
         font-size: 1.1rem;
@@ -109,7 +108,7 @@ import { AuthService } from '../../core/services/auth.service';
         text-decoration: none;
         font-weight: 500;
         transition: var(--transition);
-        
+
         &:hover {
           color: var(--accent-dark);
         }
@@ -121,19 +120,19 @@ import { AuthService } from '../../core/services/auth.service';
       text-align: center;
       padding: 4rem 2rem;
       color: var(--text-light);
-      
+
       i {
         font-size: 3rem;
         margin-bottom: 1rem;
         color: var(--accent);
       }
     }
-    
+
     .error-message {
       background: rgba(255, 71, 87, 0.1);
       border-radius: var(--border-radius-lg);
       color: var(--danger);
-      
+
       i {
         color: var(--danger);
       }

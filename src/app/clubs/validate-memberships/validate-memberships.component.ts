@@ -77,7 +77,7 @@ import { AuthService } from '../../core/services/auth.service';
   `,
   styles: [`
     .validate-memberships-page {
-      max-width: 1000px;
+      width: 100%;
     }
 
     .page-header {

@@ -4,10 +4,10 @@ import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ClubService, ClubResponse } from '../../core/services/club.service';
 import { EventService, EventResponse } from '../../core/services/event.service';
-import { UserService, UserResponse } from '../../core/services/user.service';
 import { PaymentService } from '../../core/services/payment.service';
 import { MembershipService, MembershipResponse } from '../../core/services/membership.service';
 import { ExecutiveBoardService, BoardPositionResponse, BoardPositionRequest } from '../../core/services/executive-board.service';
+import { UserResponse } from '../../core/services/user.service';
 
 interface StatCard {
   title: string;
@@ -61,11 +61,6 @@ interface StatCard {
       <div class="quick-actions">
         <h2>Actions rapides</h2>
         <div class="actions-grid">
-          <a routerLink="/admin/users" class="action-card">
-            <i class="fas fa-users"></i>
-            <span>Gérer les utilisateurs</span>
-            <i class="fas fa-arrow-right"></i>
-          </a>
           <a routerLink="/admin/clubs" class="action-card">
             <i class="fas fa-building"></i>
             <span>Gérer les clubs</span>
@@ -76,7 +71,7 @@ interface StatCard {
             <span>Propositions de clubs</span>
             <i class="fas fa-arrow-right"></i>
           </a>
-          <a routerLink="/members" class="action-card">
+          <a routerLink="/admin/members" class="action-card">
             <i class="fas fa-user-friends"></i>
             <span>Gérer les membres</span>
             <i class="fas fa-arrow-right"></i>
@@ -197,141 +192,141 @@ interface StatCard {
       }
 
 
-    <!-- Modal d'assignation de rôle -->
-    @if (showAssignRoleModal) {
-      <div class="modal-overlay" (click)="closeModal()">
-        <div class="modal-content" (click)="$event.stopPropagation()">
-          <div class="modal-header">
-            <h3>Assigner un rôle à un étudiant</h3>
-            <button class="btn-close" (click)="closeModal()">
-              <i class="fas fa-times"></i>
-            </button>
-          </div>
-          <div class="modal-body">
-            @if (debugStudents.length > 0) {
-              <div class="debug-info">
-                <strong>{{ debugStudents.length }} étudiants chargés</strong>
-              </div>
-            }
-
-            <form (ngSubmit)="assignRole()">
-              <div class="form-group">
-                <label>Étudiant *</label>
-                <select [(ngModel)]="selectedStudentId" name="studentId" required (change)="checkExistingMembership()">
-                  <option value="">Sélectionner un étudiant</option>
-                  @for (student of availableStudents; track student.id) {
-                    <option [value]="student.id">
-                      {{ student.firstName }} {{ student.lastName }} ({{ student.email }})
-                    </option>
-                  }
-                </select>
-                @if (availableStudents.length === 0) {
-                  <small class="warning-text">
-                    <i class="fas fa-exclamation-triangle"></i>
-                    Aucun étudiant disponible. Vérifiez que l'API /users fonctionne.
-                  </small>
-                }
-              </div>
-
-              <div class="form-group">
-                <label>Club *</label>
-                <select [(ngModel)]="selectedClubId" name="clubId" required (change)="checkExistingMembership()">
-                  <option value="">Sélectionner un club</option>
-                  @for (club of clubs; track club.id) {
-                    <option [value]="club.id">{{ club.name }}</option>
-                  }
-                </select>
-                @if (clubs.length === 0) {
-                  <small class="warning-text">
-                    <i class="fas fa-exclamation-triangle"></i>
-                    Aucun club disponible.
-                  </small>
-                }
-              </div>
-
-              <div class="form-group">
-                <label>Rôle *</label>
-                <select [(ngModel)]="selectedRole" name="role" required>
-                  <option value="">Sélectionner un rôle</option>
-                  <option value="MEMBER">Membre simple</option>
-                  <option value="PRESIDENT">Président</option>
-                  <option value="HR_MANAGER">Responsable RH</option>
-                  <option value="FINANCE_MANAGER">Responsable Finances</option>
-                  <option value="MEDIA_MANAGER">Responsable Médias</option>
-                </select>
-              </div>
-
-              @if (existingMembership) {
-                <div class="warning-message">
-                  <i class="fas fa-exclamation-triangle"></i>
-                  <span>Cet étudiant est déjà membre de ce club avec le rôle "{{ getRoleLabel(existingMembership.role) }}"</span>
+      <!-- Modal d'assignation de rôle -->
+      @if (showAssignRoleModal) {
+        <div class="modal-overlay" (click)="closeModal()">
+          <div class="modal-content" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+              <h3>Assigner un rôle à un étudiant</h3>
+              <button class="btn-close" (click)="closeModal()">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+            <div class="modal-body">
+              @if (debugStudents.length > 0) {
+                <div class="debug-info">
+                  <strong>{{ debugStudents.length }} étudiants chargés</strong>
                 </div>
               }
 
-              @if (assignError) {
-                <div class="error-message">
-                  <i class="fas fa-exclamation-circle"></i>
-                  <span>{{ assignError }}</span>
-                </div>
-              }
-
-              <div class="form-actions">
-                <button type="button" class="btn-secondary" (click)="closeModal()">Annuler</button>
-                <button
-                  type="submit"
-                  class="btn-primary"
-                  [disabled]="assigning || !selectedStudentId || !selectedClubId || !selectedRole"
-                >
-                  @if (assigning) {
-                    <i class="fas fa-spinner fa-spin"></i>
-                    <span>Assignation...</span>
-                  } @else {
-                    <i class="fas fa-check"></i>
-                    <span>Assigner le rôle</span>
+              <form (ngSubmit)="assignRole()">
+                <div class="form-group">
+                  <label>Étudiant *</label>
+                  <select [(ngModel)]="selectedStudentId" name="studentId" required (change)="checkExistingMembership()">
+                    <option value="">Sélectionner un étudiant</option>
+                    @for (student of availableStudents; track student.id) {
+                      <option [value]="student.id">
+                        {{ student.firstName }} {{ student.lastName }} ({{ student.email }})
+                      </option>
+                    }
+                  </select>
+                  @if (availableStudents.length === 0) {
+                    <small class="warning-text">
+                      <i class="fas fa-exclamation-triangle"></i>
+                      Aucun étudiant disponible. Vérifiez que l'API /users fonctionne.
+                    </small>
                   }
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </div>
-    }
+                </div>
 
-    <!-- Modal de changement de rôle -->
-    @if (showChangeRoleModal && selectedMember) {
-      <div class="modal-overlay" (click)="closeModal()">
-        <div class="modal-content" (click)="$event.stopPropagation()">
-          <div class="modal-header">
-            <h3>Changer le rôle de {{ selectedMember.studentFirstName }} {{ selectedMember.studentLastName }}</h3>
-            <button class="btn-close" (click)="closeModal()">
-              <i class="fas fa-times"></i>
-            </button>
-          </div>
-          <div class="modal-body">
-            <form (ngSubmit)="updateMemberRole()">
-              <div class="form-group">
-                <label>Club</label>
-                <input type="text" [value]="getClubName(selectedMember.clubId)" disabled class="form-control">
-              </div>
-              <div class="form-group">
-                <label>Nouveau rôle</label>
-                <select [(ngModel)]="selectedRole" name="role" required>
-                  <option value="MEMBER">Membre simple</option>
-                  <option value="PRESIDENT">Président</option>
-                  <option value="HR_MANAGER">Responsable RH</option>
-                  <option value="FINANCE_MANAGER">Responsable Finances</option>
-                  <option value="MEDIA_MANAGER">Responsable Médias</option>
-                </select>
-              </div>
-              <div class="form-actions">
-                <button type="button" class="btn-secondary" (click)="closeModal()">Annuler</button>
-                <button type="submit" class="btn-primary">Mettre à jour</button>
-              </div>
-            </form>
+                <div class="form-group">
+                  <label>Club *</label>
+                  <select [(ngModel)]="selectedClubId" name="clubId" required (change)="checkExistingMembership()">
+                    <option value="">Sélectionner un club</option>
+                    @for (club of clubs; track club.id) {
+                      <option [value]="club.id">{{ club.name }}</option>
+                    }
+                  </select>
+                  @if (clubs.length === 0) {
+                    <small class="warning-text">
+                      <i class="fas fa-exclamation-triangle"></i>
+                      Aucun club disponible.
+                    </small>
+                  }
+                </div>
+
+                <div class="form-group">
+                  <label>Rôle *</label>
+                  <select [(ngModel)]="selectedRole" name="role" required>
+                    <option value="">Sélectionner un rôle</option>
+                    <option value="MEMBER">Membre simple</option>
+                    <option value="PRESIDENT">Président</option>
+                    <option value="HR_MANAGER">Responsable RH</option>
+                    <option value="FINANCE_MANAGER">Responsable Finances</option>
+                    <option value="MEDIA_MANAGER">Responsable Médias</option>
+                  </select>
+                </div>
+
+                @if (existingMembership) {
+                  <div class="warning-message">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <span>Cet étudiant est déjà membre de ce club avec le rôle "{{ getRoleLabel(existingMembership.role) }}"</span>
+                  </div>
+                }
+
+                @if (assignError) {
+                  <div class="error-message">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <span>{{ assignError }}</span>
+                  </div>
+                }
+
+                <div class="form-actions">
+                  <button type="button" class="btn-secondary" (click)="closeModal()">Annuler</button>
+                  <button
+                    type="submit"
+                    class="btn-primary"
+                    [disabled]="assigning || !selectedStudentId || !selectedClubId || !selectedRole"
+                  >
+                    @if (assigning) {
+                      <i class="fas fa-spinner fa-spin"></i>
+                      <span>Assignation...</span>
+                    } @else {
+                      <i class="fas fa-check"></i>
+                      <span>Assigner le rôle</span>
+                    }
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
-      </div>
-    }</div>
+      }
+
+      <!-- Modal de changement de rôle -->
+      @if (showChangeRoleModal && selectedMember) {
+        <div class="modal-overlay" (click)="closeModal()">
+          <div class="modal-content" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+              <h3>Changer le rôle de {{ selectedMember.studentFirstName }} {{ selectedMember.studentLastName }}</h3>
+              <button class="btn-close" (click)="closeModal()">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+            <div class="modal-body">
+              <form (ngSubmit)="updateMemberRole()">
+                <div class="form-group">
+                  <label>Club</label>
+                  <input type="text" [value]="getClubName(selectedMember.clubId)" disabled class="form-control">
+                </div>
+                <div class="form-group">
+                  <label>Nouveau rôle</label>
+                  <select [(ngModel)]="selectedRole" name="role" required>
+                    <option value="MEMBER">Membre simple</option>
+                    <option value="PRESIDENT">Président</option>
+                    <option value="HR_MANAGER">Responsable RH</option>
+                    <option value="FINANCE_MANAGER">Responsable Finances</option>
+                    <option value="MEDIA_MANAGER">Responsable Médias</option>
+                  </select>
+                </div>
+                <div class="form-actions">
+                  <button type="button" class="btn-secondary" (click)="closeModal()">Annuler</button>
+                  <button type="submit" class="btn-primary">Mettre à jour</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      }</div>
   `,
   styles: [`
     .dashboard {
@@ -966,7 +961,6 @@ interface StatCard {
 export class AdminDashboardComponent implements OnInit {
   private readonly clubService = inject(ClubService);
   private readonly eventService = inject(EventService);
-  private readonly userService = inject(UserService);
   private readonly paymentService = inject(PaymentService);
   private readonly membershipService = inject(MembershipService);
   private readonly boardService = inject(ExecutiveBoardService);
@@ -978,14 +972,22 @@ export class AdminDashboardComponent implements OnInit {
 
   // Données
   clubs: ClubResponse[] = [];
-  allMembers: MembershipResponse[] = [];
-  filteredMembers: MembershipResponse[] = [];
-  availableStudents: UserResponse[] = [];
+  events: EventResponse[] = [];
+  memberships: MembershipResponse[] = [];
+  boardPositions: BoardPositionResponse[] = [];
+  recentPayments: any[] = [];
 
-  // Filtres
-  memberSearch: string = '';
-  selectedClubFilter: string = '';
-  selectedRoleFilter: string = '';
+  // Formulaire pour ajouter une position au bureau exécutif
+  newPositionForm = {
+    clubId: 0,
+    position: '',
+    studentId: 0,
+    startDate: '',
+    endDate: ''
+  };
+
+  // Étudiants disponibles pour les positions
+  availableStudents: any[] = [];
 
   // Modales
   showAssignRoleModal = false;
@@ -1006,11 +1008,17 @@ export class AdminDashboardComponent implements OnInit {
   // Pour debug
   debugStudents: UserResponse[] = [];
 
+  // Properties for filtering members
+  allMembers: MembershipResponse[] = [];
+  filteredMembers: MembershipResponse[] = [];
+  memberSearch: string = '';
+  selectedClubFilter: string = '';
+  selectedRoleFilter: string = '';
+
   ngOnInit(): void {
     this.loadStats();
     this.loadClubs();
     this.loadAllMembers();
-    this.loadAvailableStudents();
   }
 
   private loadStats(): void {
@@ -1022,96 +1030,78 @@ export class AdminDashboardComponent implements OnInit {
         const clubList = clubs || [];
         const clubsCount = clubList.length;
 
-        this.userService.getAllUsers().subscribe({
-          next: (users: UserResponse[]) => {
-            const usersCount = users?.length || 0;
+        this.eventService.getAll(0, 100).subscribe({
+          next: (eventsPage: any) => {
+            try {
+              const content: EventResponse[] = Array.isArray(eventsPage) ? eventsPage : eventsPage?.content || [];
+              const eventsCount = content.length;
+              const now = new Date();
 
-            this.eventService.getAll(0, 100).subscribe({
-              next: (eventsPage: any) => {
-                try {
-                  const content: EventResponse[] = Array.isArray(eventsPage) ? eventsPage : eventsPage?.content || [];
-                  const eventsCount = content.length;
-                  const now = new Date();
+              const upcoming = content
+                .filter((e: EventResponse) => e.startDate && new Date(e.startDate) > now)
+                .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime())
+                .slice(0, 5);
+              this.upcomingEventsList = upcoming;
 
-                  const upcoming = content
-                    .filter((e: EventResponse) => e.startDate && new Date(e.startDate) > now)
-                    .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime())
-                    .slice(0, 5);
-                  this.upcomingEventsList = upcoming;
+              this.paymentService.getAll().subscribe({
+                next: (payments: any[]) => {
+                  const totalPayments = payments?.reduce((sum, p) =>
+                    sum + (p.status === 'VALIDATED' ? Number(p.amount) : 0), 0) || 0;
 
-                  this.paymentService.getAll().subscribe({
-                    next: (payments: any[]) => {
-                      const totalPayments = payments?.reduce((sum, p) =>
-                        sum + (p.status === 'VALIDATED' ? Number(p.amount) : 0), 0) || 0;
-
-                      this.stats = [
-                        {
-                          title: 'Utilisateurs',
-                          value: usersCount,
-                          icon: 'fas fa-users',
-                          color: 'linear-gradient(135deg, #87CEEB, #6E8DA0)',
-                          gradient: 'linear-gradient(135deg, rgba(135, 206, 235, 0.1), rgba(110, 141, 160, 0.1))'
-                        },
-                        {
-                          title: 'Clubs',
-                          value: clubsCount,
-                          icon: 'fas fa-building',
-                          color: 'linear-gradient(135deg, #2ed573, #26c965)',
-                          gradient: 'linear-gradient(135deg, rgba(46, 213, 115, 0.1), rgba(38, 201, 101, 0.1))'
-                        },
-                        {
-                          title: 'Événements',
-                          value: eventsCount,
-                          icon: 'fas fa-calendar-alt',
-                          color: 'linear-gradient(135deg, #ffa502, #ff9500)',
-                          gradient: 'linear-gradient(135deg, rgba(255, 165, 2, 0.1), rgba(255, 149, 0, 0.1))'
-                        },
-
-                      ];
-                      this.loading = false;
+                  this.stats = [
+                    {
+                      title: 'Clubs',
+                      value: clubsCount,
+                      icon: 'fas fa-building',
+                      color: 'linear-gradient(135deg, #2ed573, #26c965)',
+                      gradient: 'linear-gradient(135deg, rgba(46, 213, 115, 0.1), rgba(38, 201, 101, 0.1))'
                     },
-                    error: (err: any) => {
-                      console.error('Erreur chargement paiements:', err);
-                      this.stats = [
-                        {
-                          title: 'Utilisateurs',
-                          value: usersCount,
-                          icon: 'fas fa-users',
-                          color: 'linear-gradient(135deg, #87CEEB, #6E8DA0)',
-                          gradient: 'linear-gradient(135deg, rgba(135, 206, 235, 0.1), rgba(110, 141, 160, 0.1))'
-                        },
-                        {
-                          title: 'Clubs',
-                          value: clubsCount,
-                          icon: 'fas fa-building',
-                          color: 'linear-gradient(135deg, #2ed573, #26c965)',
-                          gradient: 'linear-gradient(135deg, rgba(46, 213, 115, 0.1), rgba(38, 201, 101, 0.1))'
-                        },
-                        {
-                          title: 'Événements',
-                          value: eventsCount,
-                          icon: 'fas fa-calendar-alt',
-                          color: 'linear-gradient(135deg, #ffa502, #ff9500)',
-                          gradient: 'linear-gradient(135deg, rgba(255, 165, 2, 0.1), rgba(255, 149, 0, 0.1))'
-                        }
-                      ];
-                      this.loading = false;
+                    {
+                      title: 'Événements',
+                      value: eventsCount,
+                      icon: 'fas fa-calendar-alt',
+                      color: 'linear-gradient(135deg, #ffa502, #ff9500)',
+                      gradient: 'linear-gradient(135deg, rgba(255, 165, 2, 0.1), rgba(255, 149, 0, 0.1))'
+                    },
+                    {
+                      title: 'Recettes',
+                      value: totalPayments.toFixed(2) + ' DH',
+                      icon: 'fas fa-money-bill-wave',
+                      color: 'linear-gradient(135deg, #00d2d3, #00b8b8)',
+                      gradient: 'linear-gradient(135deg, rgba(0, 210, 211, 0.1), rgba(0, 184, 184, 0.1))'
                     }
-                  });
-                } catch (err) {
-                  console.error('Error parsing events:', err);
-                  this.handleError('Erreur lors du chargement des données');
+                  ];
+                  this.loading = false;
+                },
+                error: (err: any) => {
+                  console.error('Erreur chargement paiements:', err);
+                  this.stats = [
+                    {
+                      title: 'Clubs',
+                      value: clubsCount,
+                      icon: 'fas fa-building',
+                      color: 'linear-gradient(135deg, #2ed573, #26c965)',
+                      gradient: 'linear-gradient(135deg, rgba(46, 213, 115, 0.1), rgba(38, 201, 101, 0.1))'
+                    },
+                    {
+                      title: 'Événements',
+                      value: eventsCount,
+                      icon: 'fas fa-calendar-alt',
+                      color: 'linear-gradient(135deg, #ffa502, #ff9500)',
+                      gradient: 'linear-gradient(135deg, rgba(255, 165, 2, 0.1), rgba(255, 149, 0, 0.1))'
+                    }
+                  ];
+                  this.loading = false;
                 }
-              },
-              error: (err: any) => {
-                console.error('Error loading events:', err);
-                this.handleError('Erreur lors du chargement des événements');
-              }
-            });
+              });
+            } catch (err) {
+              console.error('Error parsing events:', err);
+              this.handleError('Erreur lors du chargement des données');
+            }
           },
           error: (err: any) => {
-            console.error('Error loading users:', err);
-            this.handleError('Erreur lors du chargement des utilisateurs');
+            console.error('Error loading events:', err);
+            this.handleError('Erreur lors du chargement des événements');
           }
         });
       },
@@ -1142,37 +1132,10 @@ export class AdminDashboardComponent implements OnInit {
     this.membershipService.getAll().subscribe({
       next: (members: MembershipResponse[]) => {
         this.allMembers = members || [];
-        this.filteredMembers = [...this.allMembers];
-        console.log('Membres chargés:', this.allMembers);
-
-        // Construire la map des adhésions pour vérification rapide
-        this.buildMembershipMap();
+        this.filteredMembers = this.allMembers;
+        console.log('Members loaded:', this.allMembers);
       },
-      error: (err: any) => console.error('Erreur chargement membres:', err)
-    });
-  }
-
-  private buildMembershipMap(): void {
-    this.membershipMap.clear();
-    for (const member of this.allMembers) {
-      const key = `${member.studentId}-${member.clubId}`;
-      this.membershipMap.set(key, member);
-    }
-    console.log('Map des adhésions construite:', this.membershipMap);
-  }
-
-  private loadAvailableStudents(): void {
-    this.userService.getAllUsers().subscribe({
-      next: (students: UserResponse[]) => {
-        this.availableStudents = students || [];
-        this.debugStudents = students || [];
-        console.log('Étudiants disponibles:', this.availableStudents);
-      },
-      error: (err: any) => {
-        console.error('Erreur chargement étudiants:', err);
-        this.availableStudents = [];
-        this.debugStudents = [];
-      }
+      error: (err: any) => console.error('Error loading members:', err)
     });
   }
 
