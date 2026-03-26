@@ -1,17 +1,18 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, ActivatedRoute } from '@angular/router';
+import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { ClubService, ClubResponse } from '../../core/services/club.service';
 import { EventService } from '../../core/services/event.service';
 import { MembershipService } from '../../core/services/membership.service';
 import { ExecutiveBoardService } from '../../core/services/executive-board.service';
 import { AuthService } from '../../core/services/auth.service';
+import { PresidentTabService } from '../../core/services/president-tab.service';
 
 @Component({
   selector: 'app-club-president-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   template: `
     <div class="president-dashboard">
       <!-- En-tête avec navigation -->
@@ -39,409 +40,246 @@ import { AuthService } from '../../core/services/auth.service';
               <i class="fas fa-calendar"></i>
               <span>{{ upcomingEvents.length }} événements</span>
             </div>
-            <div class="stat">
-              <i class="fas fa-clock"></i>
-              <span>{{ pendingMemberships }} demandes</span>
-            </div>
           </div>
         </div>
       </div>
 
-      <!-- Message si aucun club -->
-      @if (!loading && myClubs.length === 0) {
-        <div class="no-club-message">
-          <i class="fas fa-info-circle"></i>
-          <h3>Vous n'êtes président d'aucun club</h3>
-          <p>Pour gérer un club, vous devez d'abord être nommé président.</p>
-          <a routerLink="/clubs" class="btn-primary">Voir les clubs</a>
-        </div>
-      }
 
-      @if (currentClub) {
-        <!-- Onglets principaux -->
-        <div class="tabs">
-          <button
-            [class.active]="activeTab === 'members'"
-            (click)="activeTab = 'members'">
-            <i class="fas fa-user-friends"></i>
-            <span>Membres</span>
-            @if (pendingMemberships > 0) {
-              <span class="badge">{{ pendingMemberships }}</span>
-            }
-          </button>
-          <button
-            [class.active]="activeTab === 'events'"
-            (click)="activeTab = 'events'">
-            <i class="fas fa-calendar-alt"></i>
-            <span>Événements</span>
-          </button>
-          <button
-            [class.active]="activeTab === 'board'"
-            (click)="activeTab = 'board'">
-            <i class="fas fa-users-cog"></i>
-            <span>Bureau</span>
-          </button>
-          <button
-            [class.active]="activeTab === 'requests'"
-            (click)="activeTab = 'requests'">
-            <i class="fas fa-clipboard-list"></i>
-            <span>Demandes</span>
-            @if (pendingMembershipRequests.length > 0) {
-              <span class="badge">{{ pendingMembershipRequests.length }}</span>
-            }
-          </button>
-          <button
-            [class.active]="activeTab === 'reports'"
-            (click)="activeTab = 'reports'">
-            <i class="fas fa-chart-bar"></i>
-            <span>Rapports</span>
-          </button>
-        </div>
-
-        <!-- Contenu des onglets -->
-        <div class="tab-content">
-          <!-- Onglet Membres -->
-          @if (activeTab === 'members') {
-            <div class="members-section">
-              <div class="section-header">
-                <h2>Gestion des membres ({{ filteredMembers.length }})</h2>
-                <div class="section-actions">
-                  <button class="btn-primary" (click)="showAddMemberModal = true">
-                    <i class="fas fa-user-plus"></i>
-                    <span>Ajouter un membre</span>
-                  </button>
-                  <button class="btn-secondary" (click)="exportMembers()">
-                    <i class="fas fa-download"></i>
-                    <span>Exporter</span>
-                  </button>
+      <!-- Contenu des onglets -->
+      <div class="tab-content">
+        <!-- Vue d'ensemble: club info, stats, quick actions, recent members, upcoming events -->
+        @if (activeTab === 'overview') {
+          <div class="overview-section">
+            <div class="overview-club-card">
+              <div class="overview-club-header">
+                @if (currentClub?.logoUrl) {
+                  <img [src]="currentClub?.logoUrl" [alt]="currentClub?.name" class="club-logo" />
+                } @else {
+                  <div class="club-logo-placeholder"><i class="fas fa-users"></i></div>
+                }
+                <div>
+                  <h2>{{ currentClub?.name }}</h2>
+                  <p class="club-desc">{{ currentClub?.description }}</p>
                 </div>
               </div>
-
-              <div class="search-filter">
-                <input
-                  type="text"
-                  placeholder="Rechercher un membre..."
-                  [(ngModel)]="memberSearch"
-                  (input)="filterMembers()"
-                >
-                <select [(ngModel)]="memberStatusFilter" (change)="filterMembers()">
-                  <option value="">Tous les statuts</option>
-                  <option value="ACTIVE">Actifs</option>
-                  <option value="PENDING_PAYMENT">Paiement en attente</option>
-                  <option value="PENDING_VALIDATION">En validation</option>
-                  <option value="EXPIRED">Expirés</option>
-                </select>
-              </div>
-
-              <div class="members-table">
-                <table>
-                  <thead>
-                  <tr>
-                    <th>Membre</th>
-                    <th>Email</th>
-                    <th>Statut</th>
-                    <th>Date d'adhésion</th>
-                    <th>Actions</th>
-                  </tr>
-                  </thead>
-                  <tbody>
-                    @for (member of filteredMembers; track member.id) {
-                      <tr>
-                        <td class="member-cell">
-                          <div class="avatar-small">{{ getInitials(member.studentFirstName, member.studentLastName) }}</div>
-                          <span>{{ member.studentFirstName }} {{ member.studentLastName }}</span>
-                        </td>
-                        <td>{{ member.studentEmail }}</td>
-                        <td>
-                          <span class="status-badge" [class]="'status-' + member.status.toLowerCase()">
-                            {{ getStatusLabel(member.status) }}
-                          </span>
-                        </td>
-                        <td>{{ formatDate(member.startDate) }}</td>
-                        <td>
-                          <div class="action-buttons">
-                            <button class="btn-icon" (click)="viewMemberDetails(member)" title="Voir">
-                              <i class="fas fa-eye"></i>
-                            </button>
-                            <button class="btn-icon" (click)="editMember(member)" title="Modifier">
-                              <i class="fas fa-edit"></i>
-                            </button>
-                            @if (member.status === 'PENDING_VALIDATION') {
-                              <button class="btn-icon success" (click)="validateMember(member)" title="Valider">
-                                <i class="fas fa-check"></i>
-                              </button>
-                            }
-                            @if (member.status === 'PENDING_VALIDATION') {
-                              <button class="btn-icon danger" (click)="rejectMember(member)" title="Rejeter">
-                                <i class="fas fa-times"></i>
-                              </button>
-                            }
-                            @if (member.status === 'ACTIVE') {
-                              <button class="btn-icon warning" (click)="suspendMember(member)" title="Suspendre">
-                                <i class="fas fa-ban"></i>
-                              </button>
-                            }
-                            @if (member.status === 'PENDING_PAYMENT') {
-                              <button class="btn-icon" (click)="sendReminder(member)" title="Rappel">
-                                <i class="fas fa-bell"></i>
-                              </button>
-                            }
-                          </div>
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
             </div>
-          }
-
-          <!-- Onglet Événements -->
-          @if (activeTab === 'events') {
-            <div class="events-section">
-              <div class="section-header">
-                <h2>Gestion des événements ({{ clubEvents.length }})</h2>
-                <button class="btn-primary" (click)="createEvent()">
+            <div class="overview-quick-actions">
+              <h3>Actions rapides</h3>
+              <div class="quick-actions-grid">
+                <button type="button" class="quick-action-btn" (click)="showCreateEventModal = true">
                   <i class="fas fa-plus"></i>
                   <span>Créer un événement</span>
                 </button>
-              </div>
-
-              <div class="events-grid">
-                @for (event of clubEvents; track event.id) {
-                  <div class="event-card">
-                    <div class="event-header">
-                      <h3>{{ event.title }}</h3>
-                      <span class="event-type">{{ event.type }}</span>
-                    </div>
-                    <div class="event-details">
-                      <div class="detail">
-                        <i class="fas fa-calendar"></i>
-                        <span>{{ formatDate(event.startDate) }}</span>
-                      </div>
-                      <div class="detail">
-                        <i class="fas fa-users"></i>
-                        <span>{{ event.registeredCount || 0 }} / {{ event.maxParticipants || '∞' }} participants</span>
-                      </div>
-                      <div class="detail">
-                        <i class="fas fa-money-bill"></i>
-                        <span>
-                          {{ event.memberPrice || 0 }} MAD (membres) /
-                          {{ event.nonMemberPrice || 0 }} MAD (autres)
-                        </span>
-                      </div>
-                    </div>
-                    <div class="event-actions">
-                      <button class="btn-secondary" (click)="editEvent(event)">
-                        <i class="fas fa-edit"></i>
-                        <span>Modifier</span>
-                      </button>
-                      <button class="btn-secondary" (click)="viewRegistrations(event)">
-                        <i class="fas fa-list"></i>
-                        <span>Inscriptions</span>
-                      </button>
-                      <button class="btn-secondary" (click)="cancelEvent(event)">
-                        <i class="fas fa-times"></i>
-                        <span>Annuler</span>
-                      </button>
-                    </div>
-                  </div>
-                }
-              </div>
-            </div>
-          }
-
-          <!-- Onglet Bureau -->
-          @if (activeTab === 'board') {
-            <div class="board-section">
-              <div class="section-header">
-                <h2>Composition du bureau</h2>
-                <button class="btn-primary" (click)="showAssignRoleModal = true">
-                  <i class="fas fa-user-plus"></i>
-                  <span>Assigner un rôle</span>
+                <button type="button" class="quick-action-btn" (click)="activeTab = 'members'">
+                  <i class="fas fa-user-friends"></i>
+                  <span>Voir les membres</span>
+                </button>
+                <button type="button" class="quick-action-btn" (click)="activeTab = 'board'">
+                  <i class="fas fa-users-cog"></i>
+                  <span>Gérer le bureau</span>
                 </button>
               </div>
-
-              <div class="board-grid">
-                @for (position of boardPositions; track position.role) {
-                  <div class="board-position">
-                    <h4>{{ getRoleLabel(position.role) }}</h4>
-                    @if (position.student) {
-                      <div class="current-member">
-                        <div class="member-avatar">
-                          {{ getInitials(position.student.firstName, position.student.lastName) }}
-                        </div>
-                        <div class="member-info">
-                          <strong>{{ position.student.firstName }} {{ position.student.lastName }}</strong>
-                          <span>Depuis {{ formatDate(position.startDate) }}</span>
-                          @if (position.endDate) {
-                            <span class="ended">Fin: {{ formatDate(position.endDate) }}</span>
-                          }
-                        </div>
-                        <div class="member-actions">
-                          <button class="btn-icon" (click)="editBoardMember(position)" title="Modifier">
-                            <i class="fas fa-edit"></i>
-                          </button>
-                          <button class="btn-icon danger" (click)="removeBoardMember(position)" title="Retirer">
-                            <i class="fas fa-user-minus"></i>
-                          </button>
-                        </div>
-                      </div>
-                    } @else {
-                      <div class="empty-position">
-                        <i class="fas fa-user-slash"></i>
-                        <span>Poste vacant</span>
-                        <button class="btn-secondary" (click)="assignRole(position.role)">
-                          <i class="fas fa-user-plus"></i>
-                          <span>Assigner</span>
-                        </button>
-                      </div>
+            </div>
+            <div class="overview-two-cols">
+              <div class="overview-block">
+                <h3>Membres récents</h3>
+                @if (recentMembers.length === 0) {
+                  <p class="empty-text">Aucun membre pour le moment.</p>
+                } @else {
+                  <ul class="recent-list">
+                    @for (m of recentMembers; track m.id) {
+                      <li>
+                        <span class="avatar-sm">{{ getInitials(m.studentFirstName, m.studentLastName) }}</span>
+                        <span>{{ m.studentFirstName }} {{ m.studentLastName }}</span>
+                      </li>
                     }
-                  </div>
+                  </ul>
+                  <button type="button" class="link-btn" (click)="activeTab = 'members'">Voir tous les membres</button>
+                }
+              </div>
+              <div class="overview-block">
+                <h3>Prochains événements</h3>
+                @if (recentUpcomingEvents.length === 0) {
+                  <p class="empty-text">Aucun événement à venir.</p>
+                } @else {
+                  <ul class="recent-list events-list">
+                    @for (ev of recentUpcomingEvents; track ev.id) {
+                      <li>
+                        <i class="fas fa-calendar"></i>
+                        <div>
+                          <strong>{{ ev.title }}</strong>
+                          <span class="meta">{{ formatDate(ev.startDate) }}</span>
+                        </div>
+                      </li>
+                    }
+                  </ul>
+                  <button type="button" class="link-btn" (click)="activeTab = 'events'">Voir tous les événements</button>
                 }
               </div>
             </div>
-          }
+          </div>
+        }
 
-          <!-- Onglet Demandes -->
-          @if (activeTab === 'requests') {
-            <div class="requests-section">
-              <h2>Demandes en attente</h2>
+        <!-- Onglet Membres -->
+        @if (activeTab === 'members') {
+          <div class="members-section">
+            <div class="section-header">
+              <h2>Gestion des membres</h2>
+            </div>
 
-              @if (pendingMembershipRequests.length === 0) {
-                <div class="empty-state">
-                  <i class="fas fa-check-circle"></i>
-                  <p>Aucune demande en attente</p>
+            <div class="search-filter">
+              <input
+                type="text"
+                placeholder="Rechercher un membre..."
+                [(ngModel)]="memberSearch"
+                (input)="filterMembers()"
+              >
+              <select [(ngModel)]="memberStatusFilter" (change)="filterMembers()">
+                <option value="">Tous les statuts</option>
+                <option value="ACTIVE">Actifs</option>
+                <option value="PENDING_PAYMENT">Paiement en attente</option>
+                <option value="PENDING_VALIDATION">En validation</option>
+                <option value="EXPIRED">Expirés</option>
+              </select>
+            </div>
+
+            <div class="members-table">
+              <table>
+                <thead>
+                <tr>
+                  <th>Membre</th>
+                  <th>Email</th>
+                  <th>Statut</th>
+                  <th>Date d'adhésion</th>
+                </tr>
+                </thead>
+                <tbody>
+                  @for (member of filteredMembers; track member.id) {
+                    <tr>
+                      <td class="member-cell">
+                        <div class="avatar-small">{{ getInitials(member.studentFirstName, member.studentLastName) }}</div>
+                        <span>{{ member.studentFirstName }} {{ member.studentLastName }}</span>
+                      </td>
+                      <td>{{ member.studentEmail }}</td>
+                      <td>
+                          <span class="status-badge" [class]="'status-' + member.status.toLowerCase()">
+                            {{ getStatusLabel(member.status) }}
+                          </span>
+                      </td>
+                      <td>{{ formatDate(member.startDate) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+
+        <!-- Onglet Événements -->
+        @if (activeTab === 'events') {
+          <div class="events-section">
+            <div class="section-header">
+              <h2>Gestion des événements ({{ clubEvents.length }})</h2>
+              <button class="btn-primary" (click)="showCreateEventModal = true">
+                <i class="fas fa-plus"></i>
+                <span>Créer un événement</span>
+              </button>
+            </div>
+
+            <div class="events-grid">
+              @for (event of clubEvents; track event.id) {
+                <div class="event-card">
+                  <div class="event-header">
+                    <h3>{{ event.title }}</h3>
+                    <span class="event-type">{{ event.type }}</span>
+                  </div>
+                  <div class="event-details">
+                    <div class="detail">
+                      <i class="fas fa-calendar"></i>
+                      <span>{{ formatDate(event.startDate) }}</span>
+                    </div>
+                    <div class="detail">
+                      <i class="fas fa-users"></i>
+                      <span>{{ event.registeredCount || 0 }} / {{ event.maxParticipants || '∞' }} participants</span>
+                    </div>
+                    <div class="detail">
+                      <i class="fas fa-money-bill"></i>
+                      <span>
+                          {{ event.memberPrice || 0 }} MAD (membres) /
+                        {{ event.nonMemberPrice || 0 }} MAD (autres)
+                        </span>
+                    </div>
+                  </div>
+                  <div class="event-actions">
+                    <button class="btn-secondary" (click)="openEditEventModal(event)">
+                      <i class="fas fa-edit"></i>
+                      <span>Modifier</span>
+                    </button>
+                    <button class="btn-secondary" (click)="cancelEvent(event)">
+                      <i class="fas fa-times"></i>
+                      <span>Annuler</span>
+                    </button>
+                  </div>
                 </div>
               }
+            </div>
+          </div>
+        }
 
-              <!-- Demandes d'adhésion -->
-              @if (pendingMembershipRequests.length > 0) {
-                <div class="requests-category">
-                  <h3>Adhésions ({{ pendingMembershipRequests.length }})</h3>
-                  @for (request of pendingMembershipRequests; track request.id) {
-                    <div class="request-card">
-                      <div class="request-info">
-                        <div class="user-info">
-                          <div class="avatar">
-                            {{ getInitials(request.studentFirstName, request.studentLastName) }}
-                          </div>
-                          <div>
-                            <strong>{{ request.studentFirstName }} {{ request.studentLastName }}</strong>
-                            <span>{{ request.studentEmail }}</span>
-                            <span class="request-date">Demandé le {{ formatDate(request.createdAt) }}</span>
-                          </div>
-                        </div>
+        <!-- Onglet Bureau -->
+        @if (activeTab === 'board') {
+          <div class="board-section">
+            <div class="section-header">
+              <h2>Composition du bureau</h2>
+              <button class="btn-primary" (click)="showAssignRoleModal = true">
+                <i class="fas fa-user-plus"></i>
+                <span>Assigner un rôle</span>
+              </button>
+            </div>
+
+            <div class="board-grid">
+              @for (position of boardPositions; track position.role) {
+                <div class="board-position">
+                  <h4>{{ getRoleLabel(position.role) }}</h4>
+                  @if (position.student) {
+                    <div class="current-member">
+                      <div class="member-avatar">
+                        {{ getInitials(position.student.firstName, position.student.lastName) }}
                       </div>
-                      <div class="request-actions">
-                        <button class="btn-success" (click)="approveRequest(request)">
-                          <i class="fas fa-check"></i>
-                          <span>Accepter</span>
+                      <div class="member-info">
+                        <strong>{{ position.student.firstName }} {{ position.student.lastName }}</strong>
+                        <span>Depuis {{ formatDate(position.startDate) }}</span>
+                        @if (position.endDate) {
+                          <span class="ended">Fin: {{ formatDate(position.endDate) }}</span>
+                        }
+                      </div>
+                      <div class="member-actions">
+                        <button class="btn-icon" (click)="editBoardMember(position)" title="Modifier">
+                          <i class="fas fa-edit"></i>
                         </button>
-                        <button class="btn-danger" (click)="rejectRequest(request)">
-                          <i class="fas fa-times"></i>
-                          <span>Refuser</span>
-                        </button>
-                        <button class="btn-secondary" (click)="contactRequest(request)">
-                          <i class="fas fa-envelope"></i>
-                          <span>Contacter</span>
+                        <button class="btn-icon danger" (click)="removeBoardMember(position)" title="Retirer">
+                          <i class="fas fa-user-minus"></i>
                         </button>
                       </div>
+                    </div>
+                  } @else {
+                    <div class="empty-position">
+                      <i class="fas fa-user-slash"></i>
+                      <span>Poste vacant</span>
+                      <button class="btn-secondary" (click)="assignRole(position.role)">
+                        <i class="fas fa-user-plus"></i>
+                        <span>Assigner</span>
+                      </button>
                     </div>
                   }
                 </div>
               }
             </div>
-          }
+          </div>
+        }
 
-          <!-- Onglet Rapports -->
-          @if (activeTab === 'reports') {
-            <div class="reports-section">
-              <div class="section-header">
-                <h2>Rapports d'activité</h2>
-                <div class="report-period">
-                  <select [(ngModel)]="reportPeriod" (change)="loadReports()">
-                    <option value="month">Ce mois</option>
-                    <option value="quarter">Ce trimestre</option>
-                    <option value="year">Cette année</option>
-                  </select>
-                  <button class="btn-secondary" (click)="exportReport()">
-                    <i class="fas fa-download"></i>
-                    <span>Exporter</span>
-                  </button>
-                </div>
-              </div>
 
-              <div class="reports-grid">
-                <div class="report-card">
-                  <div class="report-header">
-                    <i class="fas fa-chart-line"></i>
-                    <h4>Évolution des membres</h4>
-                  </div>
-                  <div class="report-content">
-                    <div class="chart-container">
-                      <div class="chart-placeholder">
-                        @for (item of memberStats; track item.month) {
-                          <div class="chart-bar" [style.height]="(item.count / maxMemberCount * 100) + '%'">
-                            <span class="bar-value">{{ item.count }}</span>
-                          </div>
-                        }
-                      </div>
-                      <div class="chart-labels">
-                        @for (item of memberStats; track item.month) {
-                          <span>{{ item.month }}</span>
-                        }
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="report-card">
-                  <div class="report-header">
-                    <i class="fas fa-money-bill-wave"></i>
-                    <h4>Revenus</h4>
-                  </div>
-                  <div class="report-content">
-                    <div class="revenue-summary">
-                      <div class="revenue-item">
-                        <span>Cotisations</span>
-                        <strong>{{ revenue.membership }} MAD</strong>
-                      </div>
-                      <div class="revenue-item">
-                        <span>Événements</span>
-                        <strong>{{ revenue.events }} MAD</strong>
-                      </div>
-                      <div class="revenue-item total">
-                        <span>Total</span>
-                        <strong>{{ revenue.total }} MAD</strong>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="report-card">
-                  <div class="report-header">
-                    <i class="fas fa-calendar-check"></i>
-                    <h4>Participation aux événements</h4>
-                  </div>
-                  <div class="report-content">
-                    <div class="stats-list">
-                      <div class="stat-row">
-                        <span>Total participants</span>
-                        <strong>{{ totalParticipants }}</strong>
-                      </div>
-                      <div class="stat-row">
-                        <span>Participation moyenne</span>
-                        <strong>{{ averageAttendance }}%</strong>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          }
-        </div>
-      }
+      </div>
     </div>
 
     <!-- Modal d'ajout de membre -->
@@ -491,6 +329,174 @@ import { AuthService } from '../../core/services/auth.service';
       </div>
     }
 
+    <!-- Modal de création d'événement -->
+    @if (showCreateEventModal) {
+      <div class="modal-overlay" (click)="closeModal()">
+        <div class="modal-content modal-large" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <h3><i class="fas fa-calendar-plus"></i> Créer un événement</h3>
+            <button class="btn-close" (click)="closeModal()">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+          <div class="modal-body">
+            <form (ngSubmit)="submitCreateEvent()">
+
+              <div class="form-group">
+                <label><i class="fas fa-heading"></i> Titre *</label>
+                <input type="text" [(ngModel)]="newEvent.title" name="title"
+                       placeholder="Titre de l'événement" required>
+              </div>
+
+              <div class="form-group">
+                <label><i class="fas fa-align-left"></i> Description</label>
+                <textarea [(ngModel)]="newEvent.description" name="description"
+                          placeholder="Description de l'événement…" rows="3"></textarea>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label><i class="fas fa-tag"></i> Type</label>
+                  <select [(ngModel)]="newEvent.type" name="type">
+                    <option value="ACADEMIC">Éducatif</option>
+                    <option value="FESTIVE">Festif</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label><i class="fas fa-map-marker-alt"></i> Lieu</label>
+                  <input type="text" [(ngModel)]="newEvent.location" name="location"
+                         placeholder="Salle, adresse…">
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label><i class="fas fa-calendar-alt"></i> Date de début *</label>
+                  <input type="datetime-local" [(ngModel)]="newEvent.startDate" name="startDate" required>
+                </div>
+                <div class="form-group">
+                  <label><i class="fas fa-calendar-check"></i> Date de fin *</label>
+                  <input type="datetime-local" [(ngModel)]="newEvent.endDate" name="endDate" required>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label><i class="fas fa-users"></i> Capacité maximale</label>
+                  <input type="number" [(ngModel)]="newEvent.maxParticipants" name="maxParticipants" min="1">
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label><i class="fas fa-money-bill-wave"></i> Prix membres du club (MAD)</label>
+                  <input type="number" [(ngModel)]="newEvent.memberPrice" name="memberPrice" min="0" step="0.01" placeholder="0">
+                </div>
+                <div class="form-group">
+                  <label><i class="fas fa-money-bill-wave"></i> Prix membres externes (MAD)</label>
+                  <input type="number" [(ngModel)]="newEvent.nonMemberPrice" name="nonMemberPrice" min="0" step="0.01" placeholder="0">
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="button" class="btn-secondary" (click)="closeModal()">Annuler</button>
+                <button type="submit" class="btn-primary" [disabled]="creatingEvent">
+                  @if (creatingEvent) {
+                    <i class="fas fa-spinner fa-spin"></i>
+                    <span>Création...</span>
+                  } @else {
+                    <i class="fas fa-plus"></i>
+                    <span>Créer l'événement</span>
+                  }
+                </button>
+              </div>
+
+            </form>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Modal d'édition d'événement -->
+    @if (showEditEventModal) {
+      <div class="modal-overlay" (click)="closeEditModal()">
+        <div class="modal-content modal-large" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <h3><i class="fas fa-edit"></i> Modifier l'événement</h3>
+            <button class="btn-close" (click)="closeEditModal()">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+          <div class="modal-body">
+            <form (ngSubmit)="submitEditEvent()">
+              <div class="form-group">
+                <label><i class="fas fa-heading"></i> Titre *</label>
+                <input type="text" [(ngModel)]="editEventData.title" name="title"
+                       placeholder="Titre de l'événement" required>
+              </div>
+              <div class="form-group">
+                <label><i class="fas fa-align-left"></i> Description</label>
+                <textarea [(ngModel)]="editEventData.description" name="description"
+                          placeholder="Description…" rows="3"></textarea>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label><i class="fas fa-tag"></i> Type</label>
+                  <select [(ngModel)]="editEventData.type" name="type">
+                    <option value="ACADEMIC">Éducatif</option>
+                    <option value="FESTIVE">Festif</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label><i class="fas fa-map-marker-alt"></i> Lieu</label>
+                  <input type="text" [(ngModel)]="editEventData.location" name="location"
+                         placeholder="Salle, adresse…">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label><i class="fas fa-calendar-alt"></i> Date de début *</label>
+                  <input type="datetime-local" [(ngModel)]="editEventData.startDate" name="startDate" required>
+                </div>
+                <div class="form-group">
+                  <label><i class="fas fa-calendar-check"></i> Date de fin *</label>
+                  <input type="datetime-local" [(ngModel)]="editEventData.endDate" name="endDate" required>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label><i class="fas fa-users"></i> Capacité maximale</label>
+                  <input type="number" [(ngModel)]="editEventData.maxParticipants" name="maxParticipants" min="1">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label><i class="fas fa-money-bill-wave"></i> Prix membres du club (MAD)</label>
+                  <input type="number" [(ngModel)]="editEventData.memberPrice" name="memberPrice" min="0" step="0.01">
+                </div>
+                <div class="form-group">
+                  <label><i class="fas fa-money-bill-wave"></i> Prix membres externes (MAD)</label>
+                  <input type="number" [(ngModel)]="editEventData.nonMemberPrice" name="nonMemberPrice" min="0" step="0.01">
+                </div>
+              </div>
+              <div class="form-actions">
+                <button type="button" class="btn-secondary" (click)="closeEditModal()">Annuler</button>
+                <button type="submit" class="btn-primary" [disabled]="savingEvent">
+                  @if (savingEvent) {
+                    <i class="fas fa-spinner fa-spin"></i>
+                    <span>Enregistrement...</span>
+                  } @else {
+                    <i class="fas fa-save"></i>
+                    <span>Enregistrer</span>
+                  }
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    }
+
     <!-- Modal d'assignation de rôle -->
     @if (showAssignRoleModal) {
       <div class="modal-overlay" (click)="closeModal()">
@@ -507,8 +513,8 @@ import { AuthService } from '../../core/services/auth.service';
                 <label>Membre</label>
                 <select [(ngModel)]="newBoardMember.memberId" name="memberId" required>
                   <option value="">Sélectionner un membre</option>
-                  @for (member of availableMembers; track member.id) {
-                    <option [value]="member.id">
+                  @for (member of availableMembers; track member.studentId) {
+                    <option [value]="member.studentId">
                       {{ member.studentFirstName }} {{ member.studentLastName }}
                     </option>
                   }
@@ -525,6 +531,10 @@ import { AuthService } from '../../core/services/auth.service';
                   <option value="MEDIA_MANAGER">Responsable Médias</option>
                   <option value="LOGISTICS_MANAGER">Responsable Logistique</option>
                 </select>
+              </div>
+              <div class="form-group">
+                <label>Date de début *</label>
+                <input type="date" [(ngModel)]="newBoardMember.startDate" name="startDate" required>
               </div>
               <div class="form-actions">
                 <button type="button" class="btn-secondary" (click)="closeModal()">Annuler</button>
@@ -659,6 +669,94 @@ import { AuthService } from '../../core/services/auth.service';
       box-shadow: 0 4px 16px rgba(0,0,0,0.1);
       padding: 2rem;
     }
+
+    .overview-section { padding: 0; }
+    .overview-club-card {
+      background: #f8f9fa;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .overview-club-header {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+    }
+    .club-logo { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; }
+    .club-logo-placeholder {
+      width: 64px; height: 64px; border-radius: 12px;
+      background: linear-gradient(135deg, #87CEEB, #5fa8d3);
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 1.5rem;
+    }
+    .overview-club-header h2 { margin: 0 0 0.25rem; font-size: 1.5rem; }
+    .club-desc { margin: 0; color: #666; font-size: 0.95rem; }
+    .overview-quick-actions { margin-bottom: 1.5rem; }
+    .overview-quick-actions h3, .overview-block h3 { margin: 0 0 1rem; font-size: 1.1rem; color: #333; }
+    .quick-actions-grid {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .quick-action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.25rem;
+      background: linear-gradient(135deg, #87CEEB, #5fa8d3);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.3s ease;
+    }
+    .quick-action-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(135, 206, 235, 0.4);
+    }
+    .overview-two-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+    @media (max-width: 768px) { .overview-two-cols { grid-template-columns: 1fr; } }
+    .overview-block {
+      background: #f8f9fa;
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+    .recent-list { list-style: none; margin: 0; padding: 0; }
+    .recent-list li {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid #eee;
+    }
+    .recent-list li:last-child { border-bottom: none; }
+    .avatar-sm {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, #87CEEB, #5fa8d3);
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-weight: 600; font-size: 0.8rem;
+      flex-shrink: 0;
+    }
+    .recent-list.events-list li { flex-wrap: wrap; }
+    .recent-list.events-list .meta { display: block; font-size: 0.85rem; color: #666; }
+    .empty-text { margin: 0; color: #666; font-size: 0.9rem; }
+    .link-btn {
+      background: none;
+      border: none;
+      color: #87CEEB;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 0.5rem;
+      padding: 0;
+      font-size: 0.9rem;
+    }
+    .link-btn:hover { text-decoration: underline; }
 
     .section-header {
       display: flex;
@@ -1193,6 +1291,20 @@ import { AuthService } from '../../core/services/auth.service';
       overflow-y: auto;
     }
 
+    .modal-content.modal-large {
+      max-width: 760px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 600px) {
+      .form-row { grid-template-columns: 1fr; }
+    }
+
     .modal-header {
       display: flex;
       justify-content: space-between;
@@ -1314,13 +1426,14 @@ export class ClubPresidentDashboardComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly presidentTabService = inject(PresidentTabService);
 
   // États
   loading = true;
   myClubs: ClubResponse[] = [];
   selectedClubId: string = '';
   currentClub: ClubResponse | null = null;
-  activeTab: 'members' | 'events' | 'board' | 'requests' | 'reports' = 'members';
+  activeTab: 'overview' | 'members' | 'events' | 'board' | 'requests' = 'overview';
 
   // Données
   allMembers: any[] = [];
@@ -1358,7 +1471,27 @@ export class ClubPresidentDashboardComponent implements OnInit {
   // Modales
   showAddMemberModal = false;
   showAssignRoleModal = false;
+  showCreateEventModal = false;
+  showEditEventModal = false;
+  savingEvent = false;
+  editingEventId: number | null = null;
+
+  editEventData: any = {};
   addingMember = false;
+  creatingEvent = false;
+
+  // Nouvel événement
+  newEvent = {
+    title: '',
+    description: '',
+    type: 'ACADEMIC',
+    startDate: '',
+    endDate: '',
+    location: '',
+    maxParticipants: 50,
+    memberPrice: 0,
+    nonMemberPrice: 0
+  };
 
   // Nouveau membre
   newMember = {
@@ -1369,13 +1502,27 @@ export class ClubPresidentDashboardComponent implements OnInit {
   // Nouveau membre du bureau
   newBoardMember = {
     memberId: '',
-    role: ''
+    role: '',
+    startDate: new Date().toISOString().slice(0, 10)
   };
 
   // Membres disponibles pour le bureau
   availableMembers: any[] = [];
 
+  /** Last 5 members for overview */
+  get recentMembers(): any[] {
+    return this.allMembers.slice(0, 5);
+  }
+
+  /** Next 5 upcoming events for overview */
+  get recentUpcomingEvents(): any[] {
+    return this.upcomingEvents.slice(0, 5);
+  }
+
   ngOnInit(): void {
+    this.presidentTabService.tab$.subscribe(tab => {
+      if (tab) this.activeTab = tab;
+    });
     this.loadPresidentData();
   }
 
@@ -1386,38 +1533,20 @@ export class ClubPresidentDashboardComponent implements OnInit {
       return;
     }
 
-    // Charger les clubs où l'utilisateur est président via le boardService
-    this.boardService.getByStudent(userId).subscribe({
-      next: (positions) => {
-        const presidentPositions = positions.filter(p => p.role === 'PRESIDENT');
-
-        if (presidentPositions.length === 0) {
+    this.clubService.getAll().subscribe({
+      next: (allClubs) => {
+        if (allClubs && allClubs.length > 0) {
+          this.myClubs = allClubs;
+          this.selectedClubId = allClubs[0].id.toString();
+          this.loadClubData();
+        } else {
           this.myClubs = [];
           this.loading = false;
-          return;
         }
-
-        const clubIds = presidentPositions.map(p => p.clubId);
-
-        this.clubService.getAll().subscribe({
-          next: (allClubs) => {
-            this.myClubs = allClubs.filter(club => clubIds.includes(club.id));
-
-            if (this.myClubs.length > 0) {
-              this.selectedClubId = this.myClubs[0].id.toString();
-              this.loadClubData();
-            } else {
-              this.loading = false;
-            }
-          },
-          error: (err) => {
-            console.error('Erreur chargement clubs:', err);
-            this.loading = false;
-          }
-        });
       },
       error: (err) => {
-        console.error('Erreur chargement positions:', err);
+        console.error('Erreur chargement clubs:', err);
+        this.myClubs = [];
         this.loading = false;
       }
     });
@@ -1486,8 +1615,24 @@ export class ClubPresidentDashboardComponent implements OnInit {
         this.boardMembers = positions || [];
         const defaultRoles = ['PRESIDENT', 'VICE_PRESIDENT', 'SECRETARY', 'TREASURER', 'HR_MANAGER', 'MEDIA_MANAGER', 'LOGISTICS_MANAGER'];
         this.boardPositions = defaultRoles.map(role => {
-          const existing = (positions || []).find((p: any) => p.role === role);
-          return existing || { role, student: null };
+          // Le backend peut retourner 'role' ou 'position'
+          const existing = (positions || []).find((p: any) =>
+            (p.role === role || p.position === role) && !p.endDate
+          );
+          if (existing) {
+            // Construire l'objet student depuis les champs plats de BoardPositionResponse
+            const nameParts = (existing.studentName || '').split(' ');
+            return {
+              ...existing,
+              role: existing.role || existing.position,
+              student: {
+                id: existing.studentId,
+                firstName: existing.studentFirstName || nameParts[0] || '',
+                lastName: existing.studentLastName || nameParts.slice(1).join(' ') || ''
+              }
+            };
+          }
+          return { role, student: null };
         });
       },
       error: (e) => console.error('Erreur chargement bureau:', e)
@@ -1580,6 +1725,15 @@ export class ClubPresidentDashboardComponent implements OnInit {
     this.router.navigate(['/members', member.id]);
   }
 
+  deleteMember(member: any): void {
+    if (confirm(`Supprimer ce membre ?`)) {
+      this.membershipService.rejectMembership(member.id, 'Supprime').subscribe({
+        next: () => { alert('Membre supprime'); this.loadClubMembers(); },
+        error: () => { this.loadClubMembers(); }
+      });
+    }
+  }
+
   editMember(member: any): void {
     console.log('Modifier membre:', member);
   }
@@ -1632,13 +1786,13 @@ export class ClubPresidentDashboardComponent implements OnInit {
   }
 
   cancelEvent(event: any): void {
-    if (confirm(`Annuler l'événement "${event.title}" ?`)) {
-      this.eventService.cancel(event.id).subscribe({
+    if (confirm(`Supprimer l'événement "${event.title}" ? Cette action est irréversible.`)) {
+      this.eventService.delete(event.id).subscribe({
         next: () => {
-          alert('Événement annulé');
-          this.loadClubEvents();
+          this.clubEvents = this.clubEvents.filter(e => e.id !== event.id);
+          alert('Événement supprimé avec succès.');
         },
-        error: (e) => alert('Erreur: ' + e.error?.message)
+        error: (e) => alert('Erreur: ' + (e.error?.message ?? 'Une erreur est survenue'))
       });
     }
   }
@@ -1650,14 +1804,44 @@ export class ClubPresidentDashboardComponent implements OnInit {
   }
 
   editBoardMember(position: any): void {
-    console.log('Modifier membre du bureau:', position);
+    // Ouvrir la modale d'assignation préremplie avec le rôle existant
+    this.newBoardMember = {
+      memberId: position.student?.id?.toString() ?? '',
+      role: position.role || position.position,
+      startDate: new Date().toISOString().slice(0, 10)
+    };
+    this.loadAvailableMembers();
+    this.showAssignRoleModal = true;
   }
 
   removeBoardMember(position: any): void {
-    if (confirm(`Retirer ${position.student?.firstName} ${position.student?.lastName} du bureau ?`)) {
-      alert('Membre retiré du bureau');
-      this.loadBoardMembers();
+    const name = `${position.student?.firstName} ${position.student?.lastName}`;
+    if (!confirm(`Retirer ${name} du bureau ?`)) return;
+
+    // Chercher l'ID dans boardMembers si position.id est absent
+    let positionId = position.id;
+    if (!positionId) {
+      const found = this.boardMembers.find((p: any) =>
+        (p.role === position.role || p.position === position.role) &&
+        p.studentId === position.student?.id
+      );
+      positionId = found?.id;
     }
+
+    if (!positionId) {
+      alert('Impossible de retirer ce membre : ID de position introuvable.');
+      return;
+    }
+
+    this.boardService.revoke(positionId).subscribe({
+      next: () => {
+        alert(`${name} a été retiré du bureau avec succès.`);
+        this.loadBoardMembers();
+      },
+      error: (e) => {
+        alert('Erreur : ' + (e.error?.message ?? 'Une erreur est survenue'));
+      }
+    });
   }
 
   approveRequest(request: any): void {
@@ -1726,20 +1910,122 @@ export class ClubPresidentDashboardComponent implements OnInit {
   }
 
   assignBoardRole(): void {
-    if (!this.newBoardMember.memberId || !this.newBoardMember.role) {
-      alert('Veuillez sélectionner un membre et un rôle');
+    if (!this.newBoardMember.memberId || !this.newBoardMember.role || !this.newBoardMember.startDate) {
+      alert('Veuillez sélectionner un membre, un rôle et une date de début');
       return;
     }
 
-    alert('Rôle assigné avec succès');
-    this.closeModal();
-    this.loadBoardMembers();
+    const payload = {
+      clubId: Number(this.selectedClubId),
+      studentId: Number(this.newBoardMember.memberId),
+      position: this.newBoardMember.role as any,
+      role: this.newBoardMember.role,
+      startDate: this.newBoardMember.startDate,
+      endDate: ''
+    };
+
+    this.boardService.assignRole(payload).subscribe({
+      next: () => {
+        alert('Rôle assigné avec succès !');
+        this.closeModal();
+        this.loadBoardMembers();
+      },
+      error: (e) => {
+        alert('Erreur : ' + (e.error?.message ?? 'Une erreur est survenue'));
+      }
+    });
   }
 
   closeModal(): void {
     this.showAddMemberModal = false;
     this.showAssignRoleModal = false;
+    this.showCreateEventModal = false;
+    this.showEditEventModal = false;
     this.newMember = { email: '', role: 'MEMBER' };
-    this.newBoardMember = { memberId: '', role: '' };
+    this.newBoardMember = { memberId: '', role: '', startDate: new Date().toISOString().slice(0, 10) };
+    this.newEvent = {
+      title: '', description: '', type: 'ACADEMIC',
+      startDate: '', endDate: '', location: '',
+      maxParticipants: 50, memberPrice: 0, nonMemberPrice: 0
+    };
+  }
+
+  closeEditModal(): void {
+    this.showEditEventModal = false;
+    this.editingEventId = null;
+    this.editEventData = {};
+  }
+
+  openEditEventModal(event: any): void {
+    this.editingEventId = event.id;
+    this.editEventData = {
+      title: event.title,
+      description: event.description,
+      type: event.type,
+      location: event.location,
+      startDate: new Date(event.startDate).toISOString().slice(0, 16),
+      endDate: new Date(event.endDate).toISOString().slice(0, 16),
+      maxParticipants: event.maxParticipants,
+      memberPrice: event.memberPrice ?? 0,
+      nonMemberPrice: event.nonMemberPrice ?? 0
+    };
+    this.showEditEventModal = true;
+  }
+
+  submitEditEvent(): void {
+    if (!this.editEventData.title || !this.editEventData.startDate || !this.editEventData.endDate) {
+      alert('Veuillez remplir les champs obligatoires (titre, dates).');
+      return;
+    }
+    this.savingEvent = true;
+
+    const data = {
+      ...this.editEventData,
+      clubId: Number(this.selectedClubId),
+      startDate: new Date(this.editEventData.startDate).toISOString(),
+      endDate: new Date(this.editEventData.endDate).toISOString()
+    };
+
+    this.eventService.update(this.editingEventId!, data).subscribe({
+      next: (updated) => {
+        const idx = this.clubEvents.findIndex(e => e.id === this.editingEventId);
+        if (idx !== -1) this.clubEvents[idx] = updated;
+        alert('Événement modifié avec succès !');
+        this.closeEditModal();
+        this.savingEvent = false;
+      },
+      error: (e) => {
+        alert('Erreur : ' + (e.error?.message ?? 'Une erreur est survenue'));
+        this.savingEvent = false;
+      }
+    });
+  }
+
+  submitCreateEvent(): void {
+    if (!this.newEvent.title || !this.newEvent.startDate || !this.newEvent.endDate) {
+      alert('Veuillez remplir les champs obligatoires (titre, dates).');
+      return;
+    }
+    this.creatingEvent = true;
+
+    const data = {
+      ...this.newEvent,
+      clubId: Number(this.selectedClubId),
+      startDate: new Date(this.newEvent.startDate).toISOString(),
+      endDate: new Date(this.newEvent.endDate).toISOString()
+    };
+
+    this.eventService.createEvent(data).subscribe({
+      next: (ev: any) => {
+        this.clubEvents.unshift(ev);
+        alert('Événement créé avec succès !');
+        this.closeModal();
+        this.creatingEvent = false;
+      },
+      error: (e: any) => {
+        alert('Erreur : ' + (e.error?.message ?? 'Une erreur est survenue'));
+        this.creatingEvent = false;
+      }
+    });
   }
 }

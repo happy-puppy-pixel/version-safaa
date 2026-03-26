@@ -1,0 +1,108 @@
+<div class="create-event-container">
+  <div class="page-header">
+    <h2>Créer un Événement</h2>
+    <p>Remplissez le formulaire pour créer un nouvel événement</p>
+  </div>
+
+  <form [formGroup]="eventForm" (ngSubmit)="onSubmit()" class="event-form">
+    <div class="form-grid">
+      <!-- Title -->
+      <div class="form-field">
+        <label for="title">Titre de l'événement *</label>
+        <input id="title" type="text" formControlName="title" placeholder="Entrez le titre de l'événement">
+        @if (eventForm.get('title')?.invalid && eventForm.get('title')?.touched) {
+          <small class="error-message">Le titre est requis</small>
+        }
+      </div>
+
+      <!-- Description -->
+      <div class="form-field full-width">
+        <label for="description">Description *</label>
+        <textarea id="description" formControlName="description" rows="4" placeholder="Décrivez l'événement en détail"></textarea>
+        @if (eventForm.get('description')?.invalid && eventForm.get('description')?.touched) {
+          <small class="error-message">La description est requise</small>
+        }
+      </div>
+
+      <!-- Date -->
+      <div class="form-field">
+        <label for="date">Date *</label>
+        <input id="date" type="date" formControlName="date">
+        @if (eventForm.get('date')?.invalid && eventForm.get('date')?.touched) {
+          <small class="error-message">La date est requise</small>
+        }
+      </div>
+
+      <!-- Time -->
+      <div class="form-field">
+        <label for="time">Heure *</label>
+        <input id="time" type="time" formControlName="time">
+        @if (eventForm.get('time')?.invalid && eventForm.get('time')?.touched) {
+          <small class="error-message">L'heure est requise</small>
+        }
+      </div>
+
+      <!-- Location -->
+      <div class="form-field">
+        <label for="location">Lieu *</label>
+        <input id="location" type="text" formControlName="location" placeholder="Où se déroulera l'événement ?">
+        @if (eventForm.get('location')?.invalid && eventForm.get('location')?.touched) {
+          <small class="error-message">Le lieu est requis</small>
+        }
+      </div>
+
+      <!-- Max Participants -->
+      <div class="form-field">
+        <label for="maxParticipants">Nombre maximum de participants *</label>
+        <input id="maxParticipants" type="number" formControlName="maxParticipants" placeholder="0">
+        @if (eventForm.get('maxParticipants')?.invalid && eventForm.get('maxParticipants')?.touched) {
+          <small class="error-message">Le nombre de participants doit être positif</small>
+        }
+      </div>
+
+      <!-- Club -->
+      <div class="form-field">
+        <label for="clubId">Club *</label>
+        <select id="clubId" formControlName="clubId">
+          <option value="">Sélectionnez un club</option>
+          @for (club of clubs; track club.id) {
+            <option [value]="club.id">{{ club.name }}</option>
+          }
+        </select>
+        @if (eventForm.get('clubId')?.invalid && eventForm.get('clubId')?.touched) {
+          <small class="error-message">Le club est requis</small>
+        }
+      </div>
+
+      <!-- Event Type -->
+      <div class="form-field">
+        <label for="eventType">Type d'événement *</label>
+        <select id="eventType" formControlName="eventType">
+          <option value="">Sélectionnez un type</option>
+          <option value="CONFERENCE">Conférence</option>
+          <option value="WORKSHOP">Workshop</option>
+          <option value="SOCIAL">Social</option>
+          <option value="SPORTIF">Sportif</option>
+          <option value="CULTUREL">Culturel</option>
+          <option value="AUTRE">Autre</option>
+        </select>
+        @if (eventForm.get('eventType')?.invalid && eventForm.get('eventType')?.touched) {
+          <small class="error-message">Le type d'événement est requis</small>
+        }
+      </div>
+    </div>
+
+    <!-- Form Actions -->
+    <div class="form-actions">
+      <button type="button" class="btn-cancel" (click)="onCancel()" [disabled]="submitting">
+        Annuler
+      </button>
+      <button type="submit" class="btn-submit" [disabled]="submitting || eventForm.invalid">
+        @if (submitting) {
+          <i class="fas fa-spinner fa-spin"></i>
+        }
+        Créer l'événement
+      </button>
+    </div>
+  </form>
+</div>

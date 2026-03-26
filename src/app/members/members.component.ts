@@ -333,7 +333,7 @@ import { AuthService } from '../core/services/auth.service';
     </div>
   `,
   styles: [`
-    .members-page { max-width: 1400px; padding: 0.5rem 0; }
+    .members-page { max-width: 1400px; padding: 2rem 3rem; }
     .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem; }
     .page-header h1 { font-size: 2rem; font-weight: 700; margin: 0 0 0.5rem; display: flex; align-items: center; gap: 0.75rem; }
     .page-header h1 i { color: var(--accent, #f7c94b); }

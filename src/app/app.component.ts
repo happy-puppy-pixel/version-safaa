@@ -6,12 +6,11 @@ import { RoleService } from './core/services/role.service';
 import { UserService } from './core/services/user.service';
 import { PresidentTabService, PresidentTabId } from './core/services/president-tab.service';
 import { filter } from 'rxjs/operators';
-import { BackToTopComponent } from './shared/components/back-to-top/back-to-top.component';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, RouterModule, BackToTopComponent],
+  imports: [CommonModule, RouterModule],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss']
 })
@@ -29,6 +28,8 @@ export class AppComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadCurrentUser();
+
+    this.currentPath = this.router.url;
 
     this.router.events.pipe(
       filter(event => event instanceof NavigationEnd)
@@ -138,15 +139,15 @@ export class AppComponent implements OnInit {
 
   isHomePage(): boolean {
     return !this.currentPath.includes('/dashboard') &&
-      !this.currentPath.includes('/auth') &&
-      !this.currentPath.includes('/login') &&
-      !this.currentPath.includes('/clubs') &&
-      !this.currentPath.includes('/events') &&
-      !this.currentPath.includes('/admin') &&
-      !this.currentPath.includes('/members') &&
-      !this.currentPath.includes('/settings') &&
-      !this.currentPath.includes('/payments') &&
-      !this.currentPath.includes('/access-denied');
+           !this.currentPath.includes('/auth') &&
+           !this.currentPath.includes('/login') &&
+           !this.currentPath.includes('/clubs') &&
+           !this.currentPath.includes('/events') &&
+           !this.currentPath.includes('/admin') &&
+           !this.currentPath.includes('/members') &&
+           !this.currentPath.includes('/settings') &&
+           !this.currentPath.includes('/payments') &&
+           !this.currentPath.includes('/access-denied');
   }
 
   isDashboardPage(): boolean {

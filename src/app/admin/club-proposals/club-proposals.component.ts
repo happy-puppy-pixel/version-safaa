@@ -130,6 +130,7 @@ import { AuthService } from '../../core/services/auth.service';
   styles: [`
     .proposals-page {
       max-width: 1200px;
+      padding: 2rem 3rem;
     }
 
     .page-header {

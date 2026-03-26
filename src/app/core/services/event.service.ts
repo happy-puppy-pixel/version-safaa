@@ -124,10 +124,8 @@ export class EventService {
 
 
 
-  create(event: Partial<EventResponse>): Observable<EventResponse> {
-
+  createEvent(event: any): Observable<EventResponse> {
     return this.http.post<EventResponse>(this.apiUrl, event);
-
   }
 
 

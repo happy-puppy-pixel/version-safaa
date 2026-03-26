@@ -84,7 +84,7 @@ interface NewClubProposal {
             <div class="header-content">
               <div class="club-logo-section">
                 <div class="club-logo">
-                  <img [src]="club.logoUrl || '/assets/club-logo.png'" [alt]="club.name" />
+                  <img [src]="getClubImage(club.name)" [alt]="club.name" />
                 </div>
               </div>
               <div class="club-info-section">
@@ -2374,6 +2374,21 @@ export class ClubDetailComponent implements OnInit {
       });
     } catch {
       return dateString;
+    }
+  }
+
+  getClubImage(clubName: string): string {
+    switch(clubName?.toLowerCase()) {
+      case 'webest':
+        return '/assets/webest .jpeg';
+      case 'enactus':
+        return '/assets/enactus 1.jpeg';
+      case 'feysa':
+        return '/assets/Aya Hamdaoui Faysa.png';
+      case 'elite':
+        return '/assets/Haytam Maalmin Elite.jpeg';
+      default:
+        return '/assets/default-club.jpg';
     }
   }
 }

@@ -3,14 +3,11 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { ClubService, ClubResponse } from '../../core/services/club.service';
 import { AuthService } from '../../core/services/auth.service';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ClubJoinRequestService, CreateClubJoinRequest } from '../../core/services/club-join-request.service';
-import { MockClubJoinRequestService } from '../../core/services/mock-club-join-request.service';
 
 @Component({
   selector: 'app-student-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, ReactiveFormsModule],
+  imports: [CommonModule, RouterLink],
   template: `
     <div class="student-dashboard">
       <!-- Compact Header -->
@@ -24,20 +21,6 @@ import { MockClubJoinRequestService } from '../../core/services/mock-club-join-r
             <p class="dashboard-subtitle">
               Découvrez les clubs et rejoignez notre communauté
             </p>
-          </div>
-          <div class="stats-section">
-            <div class="stat-card">
-              <span class="stat-number">{{ clubs.length }}</span>
-              <span class="stat-label">Clubs</span>
-            </div>
-            <div class="stat-card">
-              <span class="stat-number">{{ totalMembers }}</span>
-              <span class="stat-label">Étudiants</span>
-            </div>
-            <div class="stat-card">
-              <span class="stat-number">{{ totalEvents }}</span>
-              <span class="stat-label">Événements</span>
-            </div>
           </div>
         </div>
       </section>
@@ -75,7 +58,7 @@ import { MockClubJoinRequestService } from '../../core/services/mock-club-join-r
             @for (club of clubs; track club.id; let index = $index) {
               <div class="club-card" [style.animation-delay]="'0.' + index + 's'">
                 <div class="club-image">
-                  <img [src]="club.logoUrl || '/assets/default-club.jpg'" [alt]="club.name" />
+                  <img [src]="getClubImage(club.name)" [alt]="club.name" />
                   <div class="club-overlay">
                     <div class="overlay-content">
                       <i class="fas fa-eye"></i>
@@ -86,23 +69,11 @@ import { MockClubJoinRequestService } from '../../core/services/mock-club-join-r
                 <div class="club-content">
                   <div class="club-header">
                     <h3 class="club-name">{{ club.name }}</h3>
-                    <span class="club-status" [class.active]="club.isActive">
-                      {{ club.isActive ? 'Actif' : 'Inactif' }}
-                    </span>
+                    <span class="club-status active">Actif</span>
                   </div>
                   <p class="club-description">
                     {{ club.description || 'Découvrez ce club passionnant...' }}
                   </p>
-                  <div class="club-stats">
-                    <div class="club-stat">
-                      <i class="fas fa-users"></i>
-                      <span>{{ club.memberCount || 0 }} membres</span>
-                    </div>
-                    <div class="club-stat">
-                      <i class="fas fa-calendar"></i>
-                      <span>{{ club.upcomingEvents || 0 }} événements</span>
-                    </div>
-                  </div>
                   <div class="club-actions">
                     <button 
                       class="btn-discover" 
@@ -111,15 +82,13 @@ import { MockClubJoinRequestService } from '../../core/services/mock-club-join-r
                       <i class="fas fa-arrow-right"></i>
                       <span>Découvrir plus</span>
                     </button>
-                    @if (club.isActive) {
-                      <button 
-                        class="btn-join"
-                        (click)="joinClub(club)"
-                        [attr.aria-label]="'Rejoindre ' + club.name">
-                        <i class="fas fa-plus"></i>
-                        <span>Rejoindre</span>
-                      </button>
-                    }
+                    <button 
+                      class="btn-join"
+                      (click)="joinClub(club)"
+                      [attr.aria-label]="'Rejoindre ' + club.name">
+                      <i class="fas fa-plus"></i>
+                      <span>Rejoindre</span>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -135,190 +104,6 @@ import { MockClubJoinRequestService } from '../../core/services/mock-club-join-r
           </div>
         }
       </section>
-
-      <!-- Section Actions -->
-      <section class="actions-section">
-        <div class="container">
-          <div class="section-header">
-            <h2 class="section-title">
-              <i class="fas fa-cogs"></i>
-              Actions Étudiant
-            </h2>
-            <p class="section-subtitle">
-              Rejoignez un club ou proposez une nouvelle idée
-            </p>
-          </div>
-          <div class="actions-grid">
-            <!-- Intégrer un club -->
-            <div class="action-card join-card">
-              <div class="action-header">
-                <i class="fas fa-user-plus"></i>
-                <h3>Intégrer un Club</h3>
-              </div>
-              <p>Rejoignez notre communauté et participez à nos activités!</p>
-              <button class="btn-submit" (click)="openJoinModal()">
-                <i class="fas fa-user-plus"></i>
-                Intégrer un club
-              </button>
-            </div>
-
-            <!-- Proposer un nouveau club -->
-            <div class="action-card propose-card">
-              <div class="action-header">
-                <i class="fas fa-lightbulb"></i>
-                <h3>Proposer un Nouveau Club</h3>
-              </div>
-              <p>Avez-vous une idée pour un nouveau club? Partagez-la avec nous!</p>
-              <button class="btn-submit" (click)="openProposeModal()">
-                <i class="fas fa-lightbulb"></i>
-                Proposer un nouveau club
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Modale Intégrer un Club -->
-      @if (showJoinModal) {
-        <div class="modal-overlay" (click)="closeJoinModal()">
-          <div class="modal-content" (click)="$event.stopPropagation()">
-            <div class="modal-header">
-              <h3>Intégrer un Club</h3>
-              <button class="modal-close" (click)="closeJoinModal()">
-                <i class="fas fa-times"></i>
-              </button>
-            </div>
-            <div class="modal-body">
-              <form [formGroup]="joinForm" (ngSubmit)="submitJoinRequest()" class="join-form">
-                <div class="form-group">
-                  <label>Club</label>
-                  <select formControlName="clubId" required>
-                    <option value="">Sélectionnez un club</option>
-                    @for (club of clubs; track club.id) {
-                      <option [value]="club.id">{{ club.name }}</option>
-                    }
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label>Nom complet</label>
-                  <input formControlName="studentName" type="text" placeholder="Votre nom" required>
-                </div>
-                <div class="form-group">
-                  <label>Email</label>
-                  <input formControlName="email" type="email" placeholder="votre.email@exemple.com" required>
-                </div>
-                <div class="form-group">
-                  <label>Filière</label>
-                  <select formControlName="filiere" required>
-                    <option value="">Sélectionnez votre filière</option>
-                    <option value="Génie Informatique">Génie Informatique</option>
-                    <option value="Génie Industriel">Génie Industriel</option>
-                    <option value="Génie Électrique">Génie Électrique</option>
-                    <option value="Management">Management</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label>Motivation</label>
-                  <textarea formControlName="motivation" placeholder="Pourquoi voulez-vous rejoindre ce club?" rows="4" required></textarea>
-                </div>
-                <div class="form-actions">
-                  <button type="submit" class="btn-submit" [disabled]="joinForm.invalid || joinSubmitting">
-                    @if (joinSubmitting) {
-                      <i class="fas fa-spinner fa-spin"></i>
-                      Envoi en cours...
-                    } @else {
-                      <i class="fas fa-paper-plane"></i>
-                      Envoyer la demande
-                    }
-                  </button>
-                  <button type="button" class="btn-cancel" (click)="closeJoinModal()">
-                    <i class="fas fa-times"></i>
-                    Annuler
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      }
-
-      <!-- Modale Proposer un Club -->
-      @if (showProposeModal) {
-        <div class="modal-overlay" (click)="closeProposeModal()">
-          <div class="modal-content" (click)="$event.stopPropagation()">
-            <div class="modal-header">
-              <h3>Proposer un Nouveau Club</h3>
-              <button class="modal-close" (click)="closeProposeModal()">
-                <i class="fas fa-times"></i>
-              </button>
-            </div>
-            <div class="modal-body">
-              <form [formGroup]="proposeForm" (ngSubmit)="submitNewProposal()" class="propose-form">
-                <div class="form-group">
-                  <label>Nom du club</label>
-                  <input formControlName="clubName" type="text" placeholder="Nom du club proposé" required>
-                </div>
-                <div class="form-group">
-                  <label>Catégorie</label>
-                  <select formControlName="category" required>
-                    <option value="">Sélectionnez une catégorie</option>
-                    <option value="culture">Culture</option>
-                    <option value="voyage">Voyage</option>
-                    <option value="evenement">Événement</option>
-                    <option value="activite">Activité</option>
-                    <option value="club">Club</option>
-                  </select>
-                </div>
-                <div class="form-group">
-                  <label>Description</label>
-                  <textarea formControlName="description" placeholder="Décrivez votre idée de club" rows="3" required></textarea>
-                </div>
-                <div class="form-group">
-                  <label>Objectifs</label>
-                  <textarea formControlName="objectives" placeholder="Quels sont les objectifs de ce club?" rows="3" required></textarea>
-                </div>
-                <div class="form-group">
-                  <label>Compétences requises</label>
-                  <input formControlName="requiredSkills" type="text" placeholder="Compétences souhaitées pour les membres" required>
-                </div>
-                <div class="form-group">
-                  <label>Votre nom</label>
-                  <input formControlName="founderName" type="text" placeholder="Votre nom complet" required>
-                </div>
-                <div class="form-group">
-                  <label>Votre email</label>
-                  <input formControlName="founderEmail" type="email" placeholder="votre.email@exemple.com" required>
-                </div>
-                <div class="form-group">
-                  <label>Votre filière</label>
-                  <select formControlName="founderFiliere" required>
-                    <option value="">Sélectionnez votre filière</option>
-                    <option value="Génie Informatique">Génie Informatique</option>
-                    <option value="Génie Industriel">Génie Industriel</option>
-                    <option value="Génie Électrique">Génie Électrique</option>
-                    <option value="Management">Management</option>
-                  </select>
-                </div>
-                <div class="form-actions">
-                  <button type="submit" class="btn-submit" [disabled]="proposeForm.invalid || proposeSubmitting">
-                    @if (proposeSubmitting) {
-                      <i class="fas fa-spinner fa-spin"></i>
-                      Envoi en cours...
-                    } @else {
-                      <i class="fas fa-rocket"></i>
-                      Proposer le club
-                    }
-                  </button>
-                  <button type="button" class="btn-cancel" (click)="closeProposeModal()">
-                    <i class="fas fa-times"></i>
-                    Annuler
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      }
     </div>
   `,
   styles: [`
@@ -345,10 +130,13 @@ import { MockClubJoinRequestService } from '../../core/services/mock-club-join-r
 
     /* Compact Dashboard Header */
     .dashboard-header {
-      background: linear-gradient(135deg, rgba(74,144,226,0.95) 0%, rgba(80,195,199,0.92) 50%, rgba(127,209,174,0.88) 100%);
-      padding: 2rem 0;
+      background: linear-gradient(135deg, rgba(74,144,226,0.98) 0%, rgba(80,195,199,0.95) 50%, rgba(127,209,174,0.92) 100%);
+      padding: 4rem 0;
       position: relative;
       overflow: hidden;
+      min-height: 300px;
+      display: flex;
+      align-items: center;
     }
 
     .dashboard-header::before {
@@ -359,129 +147,116 @@ import { MockClubJoinRequestService } from '../../core/services/mock-club-join-r
       right: 0;
       bottom: 0;
       background: url('/assets/university-bg.jpg') center/cover;
-      opacity: 0.1;
+      opacity: 0.15;
       z-index: 0;
     }
 
-    .header-content {
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 0 2rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      position: relative;
+    .dashboard-header::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(45deg, rgba(255,255,255,0.1) 0%, transparent 50%, rgba(255,255,255,0.05) 100%);
       z-index: 1;
-      gap: 2rem;
-      flex-wrap: wrap;
+    }
+
+    .header-content {
+      width: 100%;
+      padding: 0 2rem;
+      position: relative;
+      z-index: 2;
+      text-align: center;
     }
 
     .welcome-section {
-      flex: 1;
-      min-width: 300px;
+      text-align: center;
+      max-width: 900px;
+      margin: 0 auto;
     }
 
     .dashboard-title {
-      font-size: 2rem;
-      font-weight: 800;
-      line-height: 1.2;
-      margin-bottom: 0.5rem;
+      font-size: 3.5rem;
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: 1rem;
       color: #fff;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.2);
     }
 
     .welcome-text {
       display: block;
-      font-size: 1.2rem;
+      font-size: 1.8rem;
       font-weight: 300;
-      opacity: 0.9;
+      opacity: 0.95;
+      letter-spacing: 0.5px;
     }
 
     .brand-text {
       display: block;
-      font-size: 2rem;
-      font-weight: 800;
-      background: linear-gradient(45deg, #fff, #ffb6c1);
+      font-size: 3.5rem;
+      font-weight: 900;
+      background: linear-gradient(45deg, #fff, #ffb6c1, #fff);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
+      background-size: 200% 100%;
+      animation: shimmer 3s ease-in-out infinite;
+    }
+
+    @keyframes shimmer {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
     }
 
     .dashboard-subtitle {
-      font-size: 0.95rem;
-      line-height: 1.5;
-      color: rgba(255,255,255,0.85);
+      font-size: 1.3rem;
+      line-height: 1.6;
+      color: rgba(255,255,255,0.9);
       margin: 0;
-    }
-
-    .stats-section {
-      display: flex;
-      gap: 1.5rem;
-      flex-wrap: wrap;
-    }
-
-    .stat-card {
-      background: rgba(255,255,255,0.15);
-      padding: 1rem 1.5rem;
-      border-radius: 12px;
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(255,255,255,0.25);
-      transition: transform 0.3s, box-shadow 0.3s;
-      text-align: center;
-      min-width: 100px;
-    }
-
-    .stat-card:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 8px 25px rgba(0,0,0,0.15);
-    }
-
-    .stat-card .stat-number {
-      display: block;
-      font-size: 1.5rem;
-      font-weight: 800;
-      color: #fff;
-      margin-bottom: 0.25rem;
-    }
-
-    .stat-card .stat-label {
-      font-size: 0.8rem;
-      color: rgba(255,255,255,0.8);
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      font-weight: 600;
+      font-weight: 400;
+      letter-spacing: 0.3px;
     }
 
     /* Clubs Section */
     .clubs-section {
-      padding: 3rem 2rem;
+      padding: 3rem 0;
       background: white;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
     }
 
     .section-header {
       text-align: center;
-      margin-bottom: 2rem;
+      margin-bottom: 4rem;
+      max-width: 800px;
+      padding: 0 2rem;
     }
 
     .section-title {
-      font-size: 2rem;
-      font-weight: 800;
+      font-size: 3rem;
+      font-weight: 900;
       color: var(--text);
-      margin-bottom: 0.75rem;
+      margin-bottom: 1.5rem;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 0.75rem;
+      gap: 1.5rem;
     }
 
     .section-title i {
       color: var(--primary);
-      font-size: 1.5rem;
+      font-size: 2.5rem;
     }
 
     .section-subtitle {
-      font-size: 1rem;
+      font-size: 1.4rem;
       color: var(--muted);
-      line-height: 1.5;
+      line-height: 1.6;
+      font-weight: 400;
     }
 
     .loading-container, .error-container {
@@ -490,9 +265,9 @@ import { MockClubJoinRequestService } from '../../core/services/mock-club-join-r
     }
 
     .loading-spinner {
-      font-size: 2.5rem;
+      font-size: 3rem;
       color: var(--primary);
-      margin-bottom: 1rem;
+      margin-bottom: 1.5rem;
     }
 
     .error-container {
@@ -501,10 +276,12 @@ import { MockClubJoinRequestService } from '../../core/services/mock-club-join-r
 
     .clubs-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: 1.5rem;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 2.5rem;
       max-width: 1200px;
       margin: 0 auto;
+      padding: 0 3rem;
+      width: 100%;
     }
 
     .club-card {
@@ -535,7 +312,7 @@ import { MockClubJoinRequestService } from '../../core/services/mock-club-join-r
 
     .club-image {
       position: relative;
-      height: 160px;
+      height: 180px;
       overflow: hidden;
     }
 
@@ -581,108 +358,94 @@ import { MockClubJoinRequestService } from '../../core/services/mock-club-join-r
     }
 
     .club-content {
-      padding: 1.25rem;
+      padding: 2rem;
     }
 
     .club-header {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      margin-bottom: 0.75rem;
+      margin-bottom: 1.5rem;
     }
 
     .club-name {
-      font-size: 1.2rem;
-      font-weight: 700;
+      font-size: 1.5rem;
+      font-weight: 800;
       color: var(--text);
-      margin-bottom: 0.25rem;
+      margin: 0;
+      line-height: 1.2;
     }
 
     .club-status {
-      padding: 0.2rem 0.6rem;
-      border-radius: 15px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      background: #f8f9fa;
-      color: var(--muted);
-    }
-
-    .club-status.active {
+      padding: 0.4rem 1rem;
+      border-radius: 25px;
+      font-size: 0.85rem;
+      font-weight: 700;
       background: linear-gradient(135deg, var(--primary), var(--secondary));
       color: white;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
     }
 
     .club-description {
       color: var(--muted);
-      line-height: 1.5;
-      margin-bottom: 0.75rem;
-      font-size: 0.9rem;
+      line-height: 1.6;
+      margin-bottom: 2rem;
+      font-size: 1rem;
+      font-weight: 400;
       display: -webkit-box;
-      -webkit-line-clamp: 2;
+      -webkit-line-clamp: 3;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
 
-    .club-stats {
-      display: flex;
-      gap: 0.75rem;
-      margin-bottom: 1rem;
-    }
-
-    .club-stat {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      color: var(--muted);
-      font-size: 0.85rem;
-    }
-
-    .club-stat i {
-      color: var(--primary);
-      font-size: 0.9rem;
-    }
-
     .club-actions {
       display: flex;
-      gap: 0.5rem;
+      gap: 1rem;
+      margin-top: auto;
     }
 
     .btn-discover, .btn-join {
       flex: 1;
-      padding: 0.6rem 0.8rem;
-      border-radius: 20px;
-      font-weight: 600;
-      font-size: 0.85rem;
+      padding: 1rem 1.5rem;
+      border-radius: 30px;
+      font-weight: 700;
+      font-size: 1rem;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 0.4rem;
-      transition: all 0.3s;
+      gap: 0.5rem;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       border: none;
       text-decoration: none;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
     }
 
     .btn-discover {
       background: linear-gradient(135deg, var(--primary), var(--secondary));
       color: white;
+      box-shadow: 0 4px 15px rgba(74,144,226,0.3);
     }
 
     .btn-discover:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 15px rgba(74,144,226,0.25);
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(74,144,226,0.4);
     }
 
     .btn-join {
-      background: rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.9);
       color: var(--primary);
       border: 2px solid var(--primary);
+      backdrop-filter: blur(10px);
     }
 
     .btn-join:hover {
       background: var(--primary);
       color: white;
-      transform: translateY(-2px);
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(74,144,226,0.3);
     }
 
     .empty-state {
@@ -705,320 +468,135 @@ import { MockClubJoinRequestService } from '../../core/services/mock-club-join-r
 
     /* Responsive */
     @media (max-width: 768px) {
-      .header-content {
-        flex-direction: column;
-        gap: 1.5rem;
-        text-align: center;
-        padding: 1.5rem 1rem;
+      .dashboard-header {
+        padding: 3rem 0;
+        min-height: 250px;
       }
 
       .dashboard-title {
-        font-size: 1.5rem;
+        font-size: 2.5rem;
       }
 
       .welcome-text {
-        font-size: 1rem;
+        font-size: 1.4rem;
       }
 
       .brand-text {
-        font-size: 1.5rem;
+        font-size: 2.5rem;
       }
 
-      .stats-section {
-        justify-content: center;
-        gap: 1rem;
-      }
-
-      .stat-card {
-        padding: 0.75rem 1rem;
-        min-width: 80px;
-      }
-
-      .stat-card .stat-number {
-        font-size: 1.2rem;
-      }
-
-      .stat-card .stat-label {
-        font-size: 0.7rem;
+      .dashboard-subtitle {
+        font-size: 1.1rem;
       }
 
       .clubs-section {
-        padding: 2rem 1rem;
+        padding: 2rem 0;
+      }
+
+      .section-header {
+        margin-bottom: 3rem;
+        padding: 0 1rem;
       }
 
       .section-title {
-        font-size: 1.5rem;
+        font-size: 2.2rem;
+        gap: 1rem;
+      }
+
+      .section-title i {
+        font-size: 2rem;
+      }
+
+      .section-subtitle {
+        font-size: 1.1rem;
       }
 
       .clubs-grid {
         grid-template-columns: 1fr;
-        gap: 1rem;
+        gap: 2rem;
+        padding: 0 2rem;
+      }
+
+      .club-content {
+        padding: 1.5rem;
+      }
+
+      .club-name {
+        font-size: 1.3rem;
       }
 
       .club-actions {
         flex-direction: column;
       }
 
-      .club-image {
-        height: 140px;
+      .btn-discover, .btn-join {
+        padding: 0.9rem;
       }
     }
 
-    /* Actions Section */
-    .actions-section {
-      padding: 3rem 2rem;
-      background: #f8f9fa;
-    }
-
-    .actions-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
-      gap: 2rem;
-      max-width: 1200px;
-      margin: 0 auto;
-    }
-
-    .action-card {
-      background: white;
-      border-radius: 20px;
-      padding: 2rem;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-      border: 1px solid rgba(0,0,0,0.05);
-      transition: transform 0.3s, box-shadow 0.3s;
-    }
-
-    .action-card:hover {
-      transform: translateY(-5px);
-      box-shadow: 0 8px 30px rgba(0,0,0,0.12);
-    }
-
-    .action-header {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      margin-bottom: 1.5rem;
-    }
-
-    .action-header i {
-      font-size: 2rem;
-      color: var(--primary);
-    }
-
-    .action-header h3 {
-      font-size: 1.5rem;
-      color: #333;
-      font-weight: 700;
-      margin: 0;
-    }
-
-    .action-card > p {
-      color: #666;
-      line-height: 1.6;
-      margin-bottom: 1.5rem;
-    }
-
-    /* Forms */
-    .join-form, .propose-form {
-      display: grid;
-      gap: 1.5rem;
-    }
-
-    .form-group {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-
-    .form-group label {
-      font-weight: 600;
-      color: #333;
-      font-size: 0.9rem;
-    }
-
-    .form-group input,
-    .form-group select,
-    .form-group textarea {
-      padding: 1rem;
-      border: 2px solid #e9ecef;
-      border-radius: 10px;
-      font-size: 1rem;
-      transition: border-color 0.3s;
-      font-family: inherit;
-    }
-
-    .form-group input:focus,
-    .form-group select:focus,
-    .form-group textarea:focus {
-      outline: none;
-      border-color: var(--primary);
-    }
-
-    .form-group textarea {
-      resize: vertical;
-      min-height: 100px;
-    }
-
-    .btn-submit {
-      background: linear-gradient(135deg, var(--primary), var(--secondary));
-      color: white;
-      border: none;
-      padding: 1rem 2rem;
-      border-radius: 10px;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
-      transition: all 0.3s;
-      font-size: 1rem;
-    }
-
-    .btn-submit:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 20px rgba(74,144,226,0.3);
-    }
-
-    .btn-submit:disabled {
-      opacity: 0.7;
-      cursor: not-allowed;
-    }
-
-    .btn-cancel {
-      background: #6c757d;
-      color: white;
-      border: none;
-      padding: 1rem 2rem;
-      border-radius: 10px;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
-      transition: all 0.3s;
-      font-size: 1rem;
-    }
-
-    .btn-cancel:hover {
-      background: #5a6268;
-      transform: translateY(-2px);
-    }
-
-    .form-actions {
-      display: flex;
-      gap: 1rem;
-      margin-top: 1rem;
-    }
-
-    /* Modales */
-    .modal-overlay {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: rgba(0, 0, 0, 0.7);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 1000;
-      padding: 2rem;
-      backdrop-filter: blur(5px);
-    }
-
-    .modal-content {
-      background: white;
-      border-radius: 20px;
-      max-width: 600px;
-      width: 100%;
-      max-height: 90vh;
-      overflow-y: auto;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-      animation: modalSlideIn 0.3s ease-out;
-    }
-
-    @keyframes modalSlideIn {
-      from {
-        opacity: 0;
-        transform: translateY(-50px) scale(0.9);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
-    }
-
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 2rem 2rem 1rem;
-      border-bottom: 1px solid #e9ecef;
-    }
-
-    .modal-header h3 {
-      font-size: 1.5rem;
-      font-weight: 700;
-      color: #333;
-      margin: 0;
-    }
-
-    .modal-close {
-      background: none;
-      border: none;
-      font-size: 1.5rem;
-      color: #666;
-      cursor: pointer;
-      padding: 0.5rem;
-      border-radius: 50%;
-      width: 40px;
-      height: 40px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.3s;
-    }
-
-    .modal-close:hover {
-      background: #f8f9fa;
-      color: #333;
-      transform: rotate(90deg);
-    }
-
-    .modal-body {
-      padding: 2rem;
-    }
-
-    @media (max-width: 768px) {
-      .actions-section {
-        padding: 2rem 1rem;
+    @media (max-width: 480px) {
+      .dashboard-header {
+        padding: 2rem 0;
+        min-height: 200px;
       }
 
-      .actions-grid {
-        grid-template-columns: 1fr;
+      .header-content {
+        padding: 0 1rem;
+      }
+
+      .dashboard-title {
+        font-size: 2rem;
+      }
+
+      .welcome-text {
+        font-size: 1.2rem;
+      }
+
+      .brand-text {
+        font-size: 2rem;
+      }
+
+      .dashboard-subtitle {
+        font-size: 1rem;
+      }
+
+      .clubs-section {
+        padding: 1.5rem 0;
+      }
+
+      .section-header {
+        margin-bottom: 2rem;
+        padding: 0 1rem;
+      }
+
+      .section-title {
+        font-size: 1.8rem;
+      }
+
+      .section-subtitle {
+        font-size: 1rem;
+      }
+
+      .clubs-grid {
         gap: 1.5rem;
+        padding: 0 1rem;
       }
 
-      .form-actions {
-        flex-direction: column;
+      .club-content {
+        padding: 1.2rem;
       }
 
-      .modal-overlay {
-        padding: 1rem;
+      .club-name {
+        font-size: 1.2rem;
       }
 
-      .modal-content {
-        margin: 1rem;
-        max-height: 95vh;
+      .club-description {
+        font-size: 0.95rem;
       }
 
-      .modal-header {
-        padding: 1.5rem 1.5rem 1rem;
-      }
-
-      .modal-body {
-        padding: 1.5rem;
+      .btn-discover, .btn-join {
+        padding: 0.8rem;
+        font-size: 0.9rem;
       }
     }
   `]
@@ -1026,8 +604,6 @@ import { MockClubJoinRequestService } from '../../core/services/mock-club-join-r
 export class StudentDashboardComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly clubService = inject(ClubService);
-  private readonly fb = inject(FormBuilder);
-  private readonly joinRequestService = inject(MockClubJoinRequestService); // Utiliser le mock pour tester
   readonly auth = inject(AuthService);
 
   clubs: ClubResponse[] = [];
@@ -1035,32 +611,6 @@ export class StudentDashboardComponent implements OnInit {
   error = '';
   totalMembers = 0;
   totalEvents = 0;
-
-  // Form states
-  showJoinModal = false;
-  showProposeModal = false;
-  joinSubmitting = false;
-  proposeSubmitting = false;
-
-  // Forms
-  joinForm = this.fb.group({
-    clubId: ['', Validators.required],
-    studentName: ['', Validators.required],
-    email: ['', [Validators.required, Validators.email]],
-    filiere: ['', Validators.required],
-    motivation: ['', Validators.required]
-  });
-
-  proposeForm = this.fb.group({
-    clubName: ['', Validators.required],
-    category: ['', Validators.required],
-    description: ['', Validators.required],
-    objectives: ['', Validators.required],
-    requiredSkills: ['', Validators.required],
-    founderName: ['', Validators.required],
-    founderEmail: ['', [Validators.required, Validators.email]],
-    founderFiliere: ['', Validators.required]
-  });
 
   ngOnInit(): void {
     this.loadClubs();
@@ -1072,7 +622,10 @@ export class StudentDashboardComponent implements OnInit {
 
     this.clubService.getAll('ACTIVE').subscribe({
       next: (clubs) => {
-        this.clubs = clubs || [];
+        // Filter to show only the 4 specified clubs: WEBEST, ENACTUS, ELITE, FEYSA
+        this.clubs = (clubs || []).filter(club => 
+          ['WEBEST', 'ENACTUS', 'ELITE', 'FEYSA'].includes(club.name?.toUpperCase())
+        );
         this.enrichClubData();
         this.calculateStats();
         this.loading = false;
@@ -1296,7 +849,7 @@ export class StudentDashboardComponent implements OnInit {
 
     this.clubService.joinClub(club.id).subscribe({
       next: () => {
-        alert(`Vous avez rejoint ${club.name} avec succès !`);
+        alert('Vous avez rejoint ' + club.name + ' avec succès !');
         this.loadClubs(); // Refresh the clubs list
       },
       error: (e) => {
@@ -1306,67 +859,18 @@ export class StudentDashboardComponent implements OnInit {
     });
   }
 
-  // Form methods
-  openJoinModal(): void {
-    this.showJoinModal = true;
-  }
-
-  closeJoinModal(): void {
-    this.showJoinModal = false;
-    this.joinForm.reset();
-  }
-
-  openProposeModal(): void {
-    this.showProposeModal = true;
-  }
-
-  closeProposeModal(): void {
-    this.showProposeModal = false;
-    this.proposeForm.reset();
-  }
-
-  submitJoinRequest(): void {
-    if (this.joinForm.invalid) return;
-
-    this.joinSubmitting = true;
-    const formData = this.joinForm.value;
-    
-    // Récupérer le nom du club sélectionné
-    const selectedClub = this.clubs.find(c => c.id === Number(formData.clubId));
-    
-    // Créer la demande d'intégration
-    const joinRequest: CreateClubJoinRequest = {
-      clubId: Number(formData.clubId),
-      studentName: formData.studentName || '',
-      email: formData.email || '',
-      filiere: formData.filiere || '',
-      motivation: formData.motivation || ''
-    };
-
-    this.joinRequestService.createJoinRequest(joinRequest).subscribe({
-      next: () => {
-        alert(`Votre demande pour rejoindre ${selectedClub?.name} a été envoyée avec succès ! Elle sera examinée par notre équipe RH.`);
-        this.closeJoinModal();
-        this.joinSubmitting = false;
-      },
-      error: (e) => {
-        console.error('Error submitting join request:', e);
-        alert(e.error?.message || 'Erreur lors de l\'envoi de la demande');
-        this.joinSubmitting = false;
-      }
-    });
-  }
-
-  submitNewProposal(): void {
-    if (this.proposeForm.invalid) return;
-
-    this.proposeSubmitting = true;
-    const formData = this.proposeForm.value;
-
-    // Appeler le service pour proposer un club (à implémenter)
-    console.log('Club proposal submitted:', formData);
-    alert('Votre proposition de club a été envoyée avec succès ! Elle sera examinée par notre équipe.');
-    this.closeProposeModal();
-    this.proposeSubmitting = false;
+  getClubImage(clubName: string): string {
+    switch(clubName?.toLowerCase()) {
+      case 'webest':
+        return '/assets/webest.jpeg';
+      case 'enactus':
+        return '/assets/enactus_logo.png';
+      case 'feysa':
+        return '/assets/feysa.jpeg';
+      case 'elite':
+        return '/assets/elite.jpeg';
+      default:
+        return '/assets/club-logo.png';
+    }
   }
 }

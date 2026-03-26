@@ -4,7 +4,6 @@ import { RouterLink } from '@angular/router';
 import { ClubService, ClubResponse } from '../core/services/club.service';
 import { EventService, EventResponse } from '../core/services/event.service';
 import { PublicationService, Publication } from '../core/services/publication.service';
-import { ActivityFeedService, ActivityItem } from '../core/services/activity-feed.service';
 
 interface RecentActivity {
   club: ClubResponse;
@@ -53,7 +52,7 @@ function getCatMeta(cat: string | undefined) {
           <ul class="nav-links">
             <li><a href="#home">Accueil</a></li>
             <li><a href="#about">À propos</a></li>
-            <li><a href="#profiles">Clubs</a></li>
+            <li><a href="#domaines">Clubs</a></li>
             <li><a href="#activities">Activités</a></li>
             <li><a href="#contact">Contact</a></li>
           </ul>
@@ -82,12 +81,7 @@ function getCatMeta(cat: string | undefined) {
                 <i class="fas fa-user-plus"></i>
               </a>
             </div>
-            <div class="hero-socials">
-              <a href="https://www.facebook.com/estnado/" class="social-icon"><i class="fab fa-facebook-f"></i></a>
-              <a href="#" class="social-icon"><i class="fab fa-instagram"></i></a>
-              <a href="https://www.linkedin.com/company/ecole-sup%C3%A9rieure-de-technologie-de-nador/?originalSubdomain=ma" class="social-icon"><i class="fab fa-linkedin-in"></i></a>
-              <a href="#" class="social-icon"><i class="fab fa-twitter"></i></a>
-            </div>
+
           </div>
 
           <div class="hero-right">
@@ -123,11 +117,7 @@ function getCatMeta(cat: string | undefined) {
               <p class="about-desc">
                 Implantée au coeur de la région de l'Oriental, l'ESTN joue un rôle clé dans le développement économique et technologique local, en alliant rigueur académique et pratique professionnelle.
               </p>
-              <div class="about-stats">
-                <div class="astat"><span class="astat-num">100 <span class="accent">+</span></span><span class="astat-lbl">Membres</span></div>
-                <div class="astat"><span class="astat-num">6<span class="accent">+</span></span><span class="astat-lbl">Clubs Actifs</span></div>
-                <div class="astat"><span class="astat-num">50<span class="accent">+</span></span><span class="astat-lbl">Événements</span></div>
-              </div>
+
             </div>
           </div>
         </div>
@@ -148,12 +138,17 @@ function getCatMeta(cat: string | undefined) {
 
           @if (!clubsLoading && allClubs.length > 0) {
             <div class="clubs-showcase-grid">
-              @for (club of allClubs; track club.id) {
+              @for (club of getFilteredClubs(); track club.id) {
                 <div class="club-showcase-card">
                   <div class="club-side-bar" [style.background]="getCatGradient(club.category)"></div>
                   <div class="club-card-top">
                     <div class="club-card-icon" [style.background]="getCatBg(club.category)">
-                      {{ getCatIcon(club.category) }}
+                      <img
+                        [src]="'/assets/' + club.name.toLowerCase() + '.jpeg'"
+                        [alt]="club.name"
+                        class="club-logo-img"
+                        (error)="onLogoError($event, club.category || '')"
+                      />
                     </div>
                     <div class="club-card-meta">
                       <h3 class="club-card-name">{{ club.name }}</h3>
@@ -228,95 +223,6 @@ function getCatMeta(cat: string | undefined) {
       </section>
 
       <!-- SECTION 5 — ACTIVITÉS RÉCENTES -->
-      <section class="projects-section" id="activities">
-        <div class="container">
-          <p class="section-label centered">Dernières Activités</p>
-          <h2 class="section-title centered">Activités Récentes des Clubs</h2>
-
-          @if (recentPublications.length > 0) {
-            <div class="media-publications">
-              <h3 class="subsection-title">
-                <i class="fas fa-bullhorn"></i>
-                Annonces officielles
-              </h3>
-              <div class="publications-grid">
-                @for (publication of recentPublications; track publication.id) {
-                  <div class="publication-card">
-                    <div class="publication-header">
-                      <div class="publication-author">
-                        <div class="author-avatar"><i class="fas fa-user-shield"></i></div>
-                        <div class="author-info">
-                          <span class="author-name">{{ publication.authorName || 'Responsable Média' }}</span>
-                          <span class="author-role">{{ publication.authorRole || 'ESTudeNtClubs' }}</span>
-                        </div>
-                      </div>
-                      <div class="publication-meta">
-                        <span class="platform-badge {{ publication.platform }}">
-                          <i [class]="'fab fa-' + publication.platform"></i>
-                        </span>
-                        <span class="publication-time">{{ formatPublicationTime(publication.publishedTime) }}</span>
-                      </div>
-                    </div>
-                    <div class="publication-content">
-                      <h4>{{ publication.title }}</h4>
-                      <p>{{ publication.content }}</p>
-                    </div>
-                    @if (publication.media && publication.media.length > 0) {
-                      <div class="publication-media">
-                        <div class="media-count">
-                          <i class="fas fa-images"></i>
-                          <span>{{ publication.mediaCount }} média(s)</span>
-                        </div>
-                      </div>
-                    }
-                    <div class="publication-stats">
-                      <span class="stat-item"><i class="fas fa-heart"></i><span>{{ publication.likes }}</span></span>
-                      <span class="stat-item"><i class="fas fa-share"></i><span>{{ publication.shares }}</span></span>
-                      <span class="stat-item"><i class="fas fa-comment"></i><span>{{ publication.comments }}</span></span>
-                    </div>
-                  </div>
-                }
-              </div>
-            </div>
-          }
-
-          @if (loading) { <div class="loading-state"><i class="fas fa-spinner fa-spin"></i><p>Chargement des activités récentes...</p></div> }
-          @if (!loading && !error && recentActivities.length > 0) {
-            <div class="projects-grid">
-              @for (item of recentActivities; track item.club.id) {
-                <div class="project-card">
-                  <div class="project-img-wrap">
-                    <div class="project-img-placeholder"><i class="fas fa-calendar-check"></i></div>
-                    <div class="project-overlay"><a [routerLink]="['/clubs', item.club.id]" class="overlay-btn"><i class="fas fa-eye"></i></a></div>
-                  </div>
-                  <div class="project-info">
-                    <div class="project-tags">
-                      <span class="tag">{{ item.club.name }}</span>
-                      <span class="tag tag-status" [class.active]="item.club.isActive">{{ item.club.isActive ? 'Actif' : 'Inactif' }}</span>
-                    </div>
-                    <h3 class="project-title">{{ item.activity.title }}</h3>
-                    <p class="project-date"><i class="fas fa-clock"></i> {{ item.activity.date }}</p>
-                    <p class="project-desc">{{ item.activity.description }}</p>
-                    <div class="project-meta">
-                      <span><i class="fas fa-users"></i> {{ item.activity.participants }} participants</span>
-                      <div class="mini-stars">
-                        @if (item.activity.reviews.length > 0) {
-                          @for (star of [1,2,3,4,5]; track star) {
-                            <i class="fas fa-star" [class.filled]="star <= item.activity.reviews[0].rating"></i>
-                          }
-                        }
-                      </div>
-                    </div>
-                    <a [routerLink]="['/clubs', item.club.id]" class="project-cta">Voir le club <i class="fas fa-arrow-right"></i></a>
-                  </div>
-                </div>
-              }
-            </div>
-          }
-          @if (error) { <div class="error-state"><i class="fas fa-exclamation-circle"></i><p>{{ error }}</p></div> }
-          @if (!loading && !error && recentActivities.length === 0) { <div class="empty-state"><i class="fas fa-calendar-times"></i><p>Aucune activité récente à afficher pour le moment.</p></div> }
-        </div>
-      </section>
 
       <!-- SECTION 6 — CONTACT -->
       <section class="contact-section" id="contact">
@@ -324,11 +230,7 @@ function getCatMeta(cat: string | undefined) {
           <p class="section-label centered">Contactez-Nous</p>
           <h2 class="section-title centered">Prenons Contact</h2>
           <div class="contact-grid">
-            <div class="contact-info">
-              <div class="contact-item"><i class="fas fa-map-marker-alt"></i><span>ESTN, Nador, Maroc</span></div>
-              <div class="contact-item"><i class="fas fa-envelope"></i><span>SAFAA.MOUFLIH.ESTN24&#64;ump.ac.ma</span></div>
-              <div class="contact-item"><i class="fas fa-phone"></i><span>+212 5XX-XXXXXX</span></div>
-            </div>
+
             <form class="contact-form" (submit)="sendEmail($event)">
               <div class="form-row">
                 <input #nameInput type="text" placeholder="Votre Nom" class="form-input" required />
@@ -340,12 +242,39 @@ function getCatMeta(cat: string | undefined) {
             </form>
           </div>
         </div>
-        <div class="footer-bar">
-          <p>© 2024 eStudent Clubs — ESTN. Tous droits réservés.</p>
-          <div class="footer-socials">
-            <a href="#"><i class="fab fa-facebook-f"></i></a>
-            <a href="#"><i class="fab fa-instagram"></i></a>
-            <a href="#"><i class="fab fa-linkedin-in"></i></a>
+        <div class="big-footer">
+          <div class="big-footer-content">
+            <div class="big-footer-section">
+              <h4>À Propos</h4>
+              <p>eStudent Clubs est la plateforme officielle de gestion des clubs étudiants de l'École Supérieure de Technologie de Nador (ESTN), affiliée à l'Université Mohammed Premier d'Oujda.</p>
+            </div>
+            <div class="big-footer-section">
+              <h4>Contact École</h4>
+              <p><i class="fas fa-map-marker-alt"></i> BP 1458, Nador 62000, Maroc</p>
+              <p><i class="fas fa-phone"></i> +212 5 36 35 75 70</p>
+              <p><i class="fas fa-envelope"></i> estn&#64;ump.ac.ma</p>
+              <p><i class="fas fa-globe"></i> estn.ump.ma</p>
+            </div>
+            <div class="big-footer-section">
+              <h4>Liens Utiles</h4>
+              <a href="/clubs">Clubs</a>
+              <a href="/events">Événements</a>
+              <a href="/auth/login">Connexion</a>
+              <a href="/auth/register">Inscription</a>
+            </div>
+            <div class="big-footer-section">
+              <h4>Suivez-nous</h4>
+              <div class="big-footer-socials">
+                <a href="https://www.facebook.com/estnado" target="_blank"><i class="fab fa-facebook"></i></a>
+                <a href="https://twitter.com" target="_blank"><i class="fab fa-twitter"></i></a>
+                <a href="https://www.instagram.com" target="_blank"><i class="fab fa-instagram"></i></a>
+                <a href="https://ma.linkedin.com/company/ecole-superieure-de-technologie-de-nador" target="_blank"><i class="fab fa-linkedin"></i></a>
+              </div>
+            </div>
+          </div>
+          <div class="big-footer-bottom">
+            <p>© 2024 eStudent Clubs. Tous droits réservés.</p>
+            <p>Version 1.0.0</p>
           </div>
         </div>
       </section>
@@ -436,7 +365,8 @@ function getCatMeta(cat: string | undefined) {
     .club-showcase-card:hover { transform: translateY(-5px); box-shadow: 0 18px 45px rgba(0,0,0,0.10); }
     .club-side-bar { position: absolute; top: 0; left: 0; width: 5px; height: 100%; border-radius: 16px 0 0 16px; }
     .club-card-top { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
-    .club-card-icon { width: 48px; height: 48px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+    .club-card-icon { width: 64px; height: 64px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; overflow: hidden; background: transparent !important; }
+    .club-logo-img { width: 100%; height: 100%; object-fit: contain; border-radius: 13px; display: block; }
     .club-card-name { font-size: 15px; font-weight: 700; color: #1E1B18; margin-bottom: 4px; }
     .club-cat-badge { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; display: inline-block; }
     .club-progress-label { display: flex; justify-content: space-between; font-size: 11.5px; color: #7A6F66; margin-bottom: 7px; }
@@ -532,11 +462,11 @@ function getCatMeta(cat: string | undefined) {
 
     /* ══ CONTACT ══ */
     .contact-section { background: #fff; padding: 7rem 0 0; width: 100%; }
-    .contact-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 4rem; align-items: start; margin-bottom: 5rem; }
+    .contact-grid { display: flex; flex-direction: column; align-items: center; margin-bottom: 5rem; }
     .contact-info { display: flex; flex-direction: column; gap: 1.5rem; }
     .contact-item { display: flex; align-items: center; gap: 1rem; color: var(--muted); }
     .contact-item i { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #4A90E2, #50C3C7); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 0.9rem; flex-shrink: 0; }
-    .contact-form { display: flex; flex-direction: column; gap: 1rem; }
+    .contact-form { display: flex; flex-direction: column; gap: 1rem; width: 100%; max-width: 700px; }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
     .form-input { background: var(--bg); border: 2px solid transparent; border-radius: 10px; padding: 0.9rem 1.2rem; color: var(--text); font-family: inherit; font-size: 0.95rem; outline: none; transition: border-color 0.3s; width: 100%; }
     .form-input:focus { border-color: var(--primary); }
@@ -544,10 +474,18 @@ function getCatMeta(cat: string | undefined) {
     .form-textarea { resize: vertical; }
     .send-btn { display: inline-flex; align-items: center; gap: 0.7rem; background: linear-gradient(135deg, #4A90E2, #50C3C7); color: #fff; border: none; padding: 1rem 2.5rem; border-radius: 50px; font-size: 1rem; font-weight: 700; font-family: inherit; cursor: pointer; transition: all 0.3s; box-shadow: 0 8px 20px rgba(74,144,226,0.35); align-self: flex-start; }
     .send-btn:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(74,144,226,0.45); }
-    .footer-bar { background: linear-gradient(135deg, #4A90E2 0%, #50C3C7 50%, #7FD1AE 100%); padding: 1.5rem 4rem; display: flex; justify-content: space-between; align-items: center; color: rgba(255,255,255,0.9); font-size: 0.9rem; }
-    .footer-socials { display: flex; gap: 1.25rem; }
-    .footer-socials a { color: rgba(255,255,255,0.8); text-decoration: none; transition: color 0.3s; }
-    .footer-socials a:hover { color: #fff; }
+    .footer-bar { display: none; }
+    .big-footer { background: #1a1a2e; color: #ccc; padding: 3rem 4rem 0; }
+    .big-footer-content { display: grid; grid-template-columns: 2fr 1.5fr 1fr 1fr; gap: 3rem; padding-bottom: 2.5rem; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .big-footer-section h4 { color: #fff; font-size: 1rem; font-weight: 600; margin-bottom: 1.2rem; }
+    .big-footer-section p { font-size: 0.875rem; line-height: 1.8; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem; }
+    .big-footer-section p i { color: #4A90E2; width: 16px; }
+    .big-footer-section a { display: block; color: #ccc; text-decoration: none; font-size: 0.875rem; margin-bottom: 0.6rem; transition: color 0.2s; }
+    .big-footer-section a:hover { color: #4A90E2; }
+    .big-footer-socials { display: flex; gap: 0.75rem; margin-top: 0.5rem; }
+    .big-footer-socials a { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.08); color: #ccc; font-size: 0.875rem; transition: background 0.2s, color 0.2s; }
+    .big-footer-socials a:hover { background: #4A90E2; color: #fff; }
+    .big-footer-bottom { display: flex; justify-content: space-between; align-items: center; padding: 1.25rem 0; font-size: 0.8rem; color: rgba(255,255,255,0.4); }
 
     /* ══ STATES ══ */
     .loading-state, .error-state, .empty-state { text-align: center; padding: 4rem; color: var(--muted); }
@@ -639,7 +577,6 @@ export class HomeComponent implements OnInit, AfterViewInit {
   private readonly clubService        = inject(ClubService);
   private readonly eventService       = inject(EventService);
   private readonly publicationService = inject(PublicationService);
-  private readonly activityFeedService = inject(ActivityFeedService);
   // ✅ FIX: inject ElementRef pour accéder au :host scrollable
   private readonly elRef              = inject(ElementRef);
 
@@ -655,6 +592,22 @@ export class HomeComponent implements OnInit, AfterViewInit {
   private readonly profiles = PS_PROFILES;
 
   getCatColor(cat: string | undefined)    { return getCatMeta(cat).color;    }
+
+  getFilteredClubs(): ClubResponse[] {
+    const excluded = ['SPORT-ESTN', 'CULTURE-ESTN'];
+    return this.allClubs.filter(club => !excluded.includes(club.name));
+  }
+
+  onLogoError(event: any, category: string): void {
+    const el = event.target as HTMLImageElement;
+    el.style.display = 'none';
+    const parent = el.parentElement;
+    if (parent) {
+      parent.innerHTML = getCatMeta(category).icon;
+      parent.style.fontSize = '22px';
+    }
+  }
+
   getCatGradient(cat: string | undefined) { return getCatMeta(cat).gradient; }
   getCatBg(cat: string | undefined)       { return getCatMeta(cat).bg;       }
   getCatIcon(cat: string | undefined)     { return getCatMeta(cat).icon;     }
@@ -698,7 +651,13 @@ export class HomeComponent implements OnInit, AfterViewInit {
   private loadAllClubs(): void {
     this.clubsLoading = true;
     this.clubService.getAll().subscribe({
-      next: (clubs: ClubResponse[]) => { this.allClubs = clubs || []; this.clubsLoading = false; },
+      next: (clubs: ClubResponse[]) => { 
+        // Filter to show only the 4 specified clubs: WEBEST, ENACTUS, ELITE, FEYSA
+        this.allClubs = (clubs || []).filter(club => 
+          ['WEBEST', 'ENACTUS', 'ELITE', 'FEYSA'].includes(club.name?.toUpperCase())
+        ); 
+        this.clubsLoading = false; 
+      },
       error: (e: any) => { console.error('Error loading clubs for showcase:', e); this.clubsLoading = false; }
     });
   }
@@ -799,28 +758,16 @@ export class HomeComponent implements OnInit, AfterViewInit {
 
   private loadRecentActivities(): void {
     this.loading = true; this.error = '';
-    
-    // Use real activity feed service
-    this.activityFeedService.getRecentActivities(10).subscribe({
-      next: (activities: ActivityItem[]) => {
-        // Transform ActivityItem to RecentActivity format for compatibility with existing template
-        this.recentActivities = activities.slice(0, 6).map((activity: ActivityItem) => ({
-          club: { id: activity.clubId, name: activity.clubName, isActive: true } as ClubResponse,
-          activity: {
-            title: activity.title,
-            date: this.formatActivityDate(activity.date),
-            description: this.getActivityDescription(activity.type),
-            participants: this.getParticipantCount(activity.type),
-            reviews: this.getDefaultReviews()
-          }
-        }));
+    this.clubService.getAll().subscribe({
+      next: (clubs: ClubResponse[]) => {
+        // Filter to show only the 4 specified clubs: WEBEST, ENACTUS, ELITE, FEYSA
+        const clubList = (clubs || []).filter(club => 
+          ['WEBEST', 'ENACTUS', 'ELITE', 'FEYSA'].includes(club.name?.toUpperCase())
+        );
+        this.recentActivities = clubList.slice(0, 6).map((club: ClubResponse) => ({ club, activity: this.generateMockActivity(club.name) }));
         this.loading = false;
       },
-      error: (e: any) => { 
-        console.error('Error loading activities:', e); 
-        this.error = 'Erreur lors du chargement des activités récentes'; 
-        this.loading = false; 
-      }
+      error: (e: any) => { console.error('Error loading clubs:', e); this.error = 'Erreur lors du chargement des activités récentes'; this.loading = false; }
     });
   }
 
@@ -852,39 +799,5 @@ export class HomeComponent implements OnInit, AfterViewInit {
     if (diffDays === 1) return 'Hier';
     if (diffDays < 7)   return `Il y a ${diffDays} jours`;
     return published.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
-  }
-
-  // Utility methods for ActivityFeedService integration
-  private formatActivityDate(dateString: string): string {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-  }
-
-  private getActivityDescription(type: string): string {
-    const descriptions: Record<string, string> = {
-      'EVENT': 'Un nouvel événement a été créé avec succès',
-      'POST': 'Une nouvelle publication a été partagée',
-      'REALISATION': 'Une nouvelle réalisation a été ajoutée',
-      'VIDEO': 'Un nouveau projet vidéo a été complété'
-    };
-    return descriptions[type] || 'Nouvelle activité';
-  }
-
-  private getParticipantCount(type: string): number {
-    const counts: Record<string, number> = {
-      'EVENT': 25,
-      'POST': 0,
-      'REALISATION': 15,
-      'VIDEO': 10
-    };
-    return counts[type] || 0;
-  }
-
-  private getDefaultReviews(): Array<{ author: string; rating: number; comment: string; }> {
-    return [{
-      author: 'Membre du club',
-      rating: 5,
-      comment: 'Excellent!'
-    }];
   }
 }

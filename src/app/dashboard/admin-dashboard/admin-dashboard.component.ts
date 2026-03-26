@@ -330,24 +330,33 @@ interface StatCard {
   `,
   styles: [`
     .dashboard {
-      max-width: 1400px;
+      max-width: 1200px;
       width: 100%;
-      padding: 2rem;
+      margin: 0 auto;
+      padding: 2rem 3rem;
+      background: transparent;
     }
 
     .dashboard-header {
-      margin-bottom: 2rem;
+      text-align: center;
+      margin-bottom: 3rem;
 
       h1 {
-        font-size: 2.5rem;
-        font-weight: 700;
+        font-size: 3rem;
+        font-weight: 800;
         color: var(--text);
-        margin-bottom: 0.5rem;
+        margin-bottom: 1rem;
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
       }
 
       .subtitle {
         color: var(--text-light);
-        font-size: 1.1rem;
+        font-size: 1.2rem;
+        font-weight: 400;
+        opacity: 0.8;
       }
     }
 
@@ -360,15 +369,16 @@ interface StatCard {
 
     .stat-card {
       background: var(--white);
-      padding: 28px;
-      border-radius: var(--border-radius-lg);
-      box-shadow: 0 4px 16px var(--shadow);
+      padding: 2rem;
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(135, 206, 235, 0.15);
       display: flex;
       align-items: center;
       gap: 1.5rem;
-      transition: var(--transition);
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
       position: relative;
       overflow: hidden;
+      border: 1px solid rgba(135, 206, 235, 0.1);
 
       &::before {
         content: '';
@@ -377,26 +387,28 @@ interface StatCard {
         left: 0;
         right: 0;
         height: 4px;
-        background: var(--gradient);
+        background: linear-gradient(135deg, var(--primary), var(--accent));
       }
 
       &:hover {
-        transform: translateY(-8px);
-        box-shadow: 0 8px 24px var(--shadow-hover);
+        transform: translateY(-12px) scale(1.02);
+        box-shadow: 0 16px 48px rgba(135, 206, 235, 0.25);
+        border-color: var(--primary);
       }
     }
 
     .stat-icon {
-      width: 75px;
-      height: 75px;
-      border-radius: 50%;
+      width: 85px;
+      height: 85px;
+      border-radius: 20px;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
 
       i {
-        font-size: 2rem;
+        font-size: 2.2rem;
         color: var(--white);
       }
     }
@@ -405,11 +417,15 @@ interface StatCard {
       flex: 1;
 
       .stat-value {
-        font-size: 2.5rem;
-        font-weight: 700;
+        font-size: 3rem;
+        font-weight: 800;
         color: var(--text);
-        margin-bottom: 0.25rem;
+        margin-bottom: 0.5rem;
         line-height: 1;
+        background: linear-gradient(135deg, var(--text), var(--primary));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
       }
 
       .stat-title {
@@ -445,13 +461,17 @@ interface StatCard {
     }
 
     .quick-actions {
-      margin-top: 3rem;
+      margin-top: 2.5rem;
 
       h2 {
         font-size: 1.75rem;
         font-weight: 600;
         color: var(--text);
         margin-bottom: 1.5rem;
+        background: linear-gradient(135deg, var(--text), var(--primary));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
       }
     }
 
@@ -459,62 +479,79 @@ interface StatCard {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
       gap: 1.5rem;
-      margin-bottom: 2rem;
+      margin-bottom: 1.5rem;
     }
 
     .action-card {
       background: var(--white);
-      padding: 2rem;
-      border-radius: var(--border-radius-lg);
-      box-shadow: 0 4px 16px var(--shadow);
+      padding: 2rem 1.5rem;
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(135, 206, 235, 0.15);
       display: flex;
       align-items: center;
       gap: 1rem;
-      transition: var(--transition);
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
       color: var(--text);
       cursor: pointer;
       text-decoration: none;
+      border: 1px solid rgba(135, 206, 235, 0.1);
+      min-height: 100px;
 
       &:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 8px 24px var(--shadow-hover);
+        transform: translateY(-8px) scale(1.02);
+        box-shadow: 0 16px 48px rgba(135, 206, 235, 0.25);
+        border-color: var(--primary);
+        background: linear-gradient(135deg, rgba(135, 206, 235, 0.05), rgba(255, 215, 0, 0.05));
 
         i:last-child {
-          transform: translateX(4px);
+          transform: translateX(8px);
+          color: var(--primary);
+        }
+
+        i:first-child {
+          color: var(--primary);
+          transform: scale(1.1);
         }
       }
 
       i:first-child {
-        font-size: 2rem;
+        font-size: 2.2rem;
         color: var(--accent);
-        width: 50px;
+        width: 60px;
         text-align: center;
+        transition: all 0.3s ease;
       }
 
       span {
         flex: 1;
-        font-weight: 500;
+        font-weight: 600;
         font-size: 1.1rem;
       }
 
       i:last-child {
         color: var(--text-light);
-        transition: var(--transition);
+        transition: all 0.3s ease;
+        font-size: 1.1rem;
       }
     }
 
     .members-section {
       margin-top: 3rem;
       background: var(--white);
-      border-radius: var(--border-radius-lg);
-      box-shadow: 0 4px 16px var(--shadow);
-      padding: 2rem;
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(135, 206, 235, 0.15);
+      padding: 2.5rem;
+      border: 1px solid rgba(135, 206, 235, 0.1);
 
       h2 {
         font-size: 1.75rem;
         font-weight: 600;
         color: var(--text);
-        margin-bottom: 1.5rem;
+        margin-bottom: 2rem;
+        background: linear-gradient(135deg, var(--text), var(--primary));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
       }
     }
 
@@ -523,8 +560,12 @@ interface StatCard {
       justify-content: space-between;
       align-items: center;
       margin-bottom: 2rem;
-      gap: 1rem;
+      gap: 1.5rem;
       flex-wrap: wrap;
+      padding: 1.5rem;
+      background: rgba(135, 206, 235, 0.05);
+      border-radius: 16px;
+      border: 1px solid rgba(135, 206, 235, 0.1);
     }
 
     .search-filter {
@@ -534,11 +575,25 @@ interface StatCard {
       flex-wrap: wrap;
 
       input, select {
-        padding: 0.75rem 1rem;
-        border: 2px solid var(--border);
-        border-radius: var(--border-radius);
+        padding: 0.875rem 1.25rem;
+        border: 2px solid rgba(135, 206, 235, 0.2);
+        border-radius: 12px;
         font-size: 1rem;
         min-width: 200px;
+        background: var(--white);
+        transition: all 0.3s ease;
+        height: 48px;
+
+        &:focus {
+          outline: none;
+          border-color: var(--primary);
+          box-shadow: 0 0 0 3px rgba(135, 206, 235, 0.1);
+        }
+
+        &::placeholder {
+          color: var(--text-light);
+          opacity: 0.7;
+        }
       }
 
       input {
@@ -548,22 +603,30 @@ interface StatCard {
     }
 
     .btn-primary {
-      padding: 0.75rem 1.5rem;
-      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      padding: 0.875rem 2rem;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
       color: var(--white);
       border: none;
-      border-radius: var(--border-radius);
+      border-radius: 12px;
       font-weight: 600;
+      font-size: 1rem;
       display: inline-flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.75rem;
       cursor: pointer;
-      transition: var(--transition);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(135, 206, 235, 0.3);
+      height: 48px;
 
       &:hover {
         transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(135, 206, 235, 0.4);
+        box-shadow: 0 8px 24px rgba(135, 206, 235, 0.4);
+        background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      }
+
+      &:active {
+        transform: translateY(0);
       }
     }
 
@@ -586,23 +649,26 @@ interface StatCard {
     }
 
     .btn-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
       background: transparent;
       border: none;
       cursor: pointer;
-      transition: var(--transition);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      color: var(--text-light);
 
       &:hover {
-        background: rgba(0, 0, 0, 0.1);
+        background: linear-gradient(135deg, rgba(135, 206, 235, 0.1), rgba(255, 215, 0, 0.05));
+        color: var(--primary);
+        transform: scale(1.05);
       }
 
       &.danger:hover {
-        background: rgba(255, 71, 87, 0.1);
+        background: linear-gradient(135deg, rgba(255, 71, 87, 0.1), rgba(255, 71, 87, 0.05));
         color: var(--danger);
       }
     }
@@ -610,28 +676,41 @@ interface StatCard {
     .members-table {
       overflow-x: auto;
       margin-bottom: 2rem;
+      border-radius: 16px;
+      box-shadow: 0 4px 16px rgba(135, 206, 235, 0.1);
+      border: 1px solid rgba(135, 206, 235, 0.1);
 
       table {
         width: 100%;
         border-collapse: collapse;
+        background: var(--white);
       }
 
       th {
         text-align: left;
-        padding: 1rem;
-        border-bottom: 2px solid var(--border);
+        padding: 1.25rem 1rem;
+        border-bottom: 2px solid rgba(135, 206, 235, 0.2);
         font-weight: 600;
-        color: var(--text-light);
+        color: var(--text);
+        background: rgba(135, 206, 235, 0.05);
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
       }
 
       td {
         padding: 1rem;
-        border-bottom: 1px solid var(--border);
+        border-bottom: 1px solid rgba(135, 206, 235, 0.1);
         vertical-align: middle;
+        color: var(--text);
       }
 
       tr:hover {
-        background: rgba(135, 206, 235, 0.05);
+        background: linear-gradient(135deg, rgba(135, 206, 235, 0.05), rgba(255, 215, 0, 0.02));
+      }
+
+      tr:last-child td {
+        border-bottom: none;
       }
     }
 
@@ -642,56 +721,65 @@ interface StatCard {
     }
 
     .avatar-small {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
       display: flex;
       align-items: center;
       justify-content: center;
       color: var(--white);
       font-weight: 600;
       font-size: 0.8rem;
+      box-shadow: 0 2px 8px rgba(135, 206, 235, 0.3);
     }
 
     .role-badge {
-      padding: 0.4rem 0.75rem;
+      padding: 0.5rem 1rem;
       border-radius: 20px;
       font-size: 0.75rem;
       font-weight: 600;
       display: inline-block;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
 
       &.president {
-        background: rgba(255, 165, 2, 0.1);
+        background: linear-gradient(135deg, rgba(255, 165, 2, 0.15), rgba(255, 149, 0, 0.1));
         color: #FFA502;
+        border: 1px solid rgba(255, 165, 2, 0.2);
       }
 
       &.hr-manager, &.finance-manager, &.media-manager {
-        background: rgba(135, 206, 235, 0.1);
-        color: #87CEEB;
+        background: linear-gradient(135deg, rgba(135, 206, 235, 0.15), rgba(91, 160, 192, 0.1));
+        color: var(--primary);
+        border: 1px solid rgba(135, 206, 235, 0.2);
       }
 
       &.member {
-        background: rgba(46, 213, 115, 0.1);
+        background: linear-gradient(135deg, rgba(46, 213, 115, 0.15), rgba(38, 201, 101, 0.1));
         color: #2ED573;
+        border: 1px solid rgba(46, 213, 115, 0.2);
       }
     }
 
     .status-badge {
-      padding: 0.4rem 0.75rem;
+      padding: 0.5rem 1rem;
       border-radius: 20px;
       font-size: 0.75rem;
       font-weight: 600;
       text-transform: uppercase;
+      letter-spacing: 0.5px;
 
       &.status-active {
-        background: rgba(46, 213, 115, 0.1);
+        background: linear-gradient(135deg, rgba(46, 213, 115, 0.15), rgba(38, 201, 101, 0.1));
         color: #2ED573;
+        border: 1px solid rgba(46, 213, 115, 0.2);
       }
 
       &.status-pending {
-        background: rgba(255, 165, 2, 0.1);
+        background: linear-gradient(135deg, rgba(255, 165, 2, 0.15), rgba(255, 149, 0, 0.1));
         color: #FFA502;
+        border: 1px solid rgba(255, 165, 2, 0.2);
       }
     }
 
@@ -701,13 +789,17 @@ interface StatCard {
     }
 
     .upcoming-section {
-      margin-top: 3rem;
+      margin-top: 2.5rem;
 
       h2 {
         font-size: 1.75rem;
         font-weight: 600;
         color: var(--text);
         margin-bottom: 1.5rem;
+        background: linear-gradient(135deg, var(--text), var(--primary));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
       }
     }
 
@@ -715,25 +807,27 @@ interface StatCard {
       display: flex;
       flex-direction: column;
       gap: 0.75rem;
-      margin-bottom: 2rem;
+      margin-bottom: 1.5rem;
     }
 
     .upcoming-item {
       background: var(--white);
-      padding: 1rem 1.25rem;
-      border-radius: var(--border-radius);
-      box-shadow: 0 4px 16px var(--shadow);
+      padding: 1.25rem 1.5rem;
+      border-radius: 16px;
+      box-shadow: 0 4px 16px rgba(135, 206, 235, 0.1);
       display: flex;
       align-items: center;
       gap: 1rem;
-      transition: var(--transition);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       color: var(--text);
       text-decoration: none;
       cursor: pointer;
+      border: 1px solid rgba(135, 206, 235, 0.1);
 
       &:hover {
-        transform: translateX(4px);
-        box-shadow: 0 6px 20px var(--shadow-hover);
+        transform: translateX(8px);
+        box-shadow: 0 8px 24px rgba(135, 206, 235, 0.2);
+        background: linear-gradient(135deg, rgba(135, 206, 235, 0.05), rgba(255, 215, 0, 0.02));
       }
     }
 
@@ -925,7 +1019,17 @@ interface StatCard {
 
     @media (max-width: 768px) {
       .dashboard {
-        padding: 1rem;
+        padding: 1rem 1.5rem;
+      }
+
+      .dashboard-header {
+        h1 {
+          font-size: 2rem;
+        }
+
+        .subtitle {
+          font-size: 1rem;
+        }
       }
 
       .stats-grid {
@@ -939,6 +1043,7 @@ interface StatCard {
       .filters-section {
         flex-direction: column;
         align-items: stretch;
+        padding: 1rem;
       }
 
       .search-filter {
@@ -948,6 +1053,11 @@ interface StatCard {
       .search-filter input,
       .search-filter select {
         width: 100%;
+        min-width: auto;
+      }
+
+      .members-section {
+        padding: 1.5rem;
       }
 
       .recent-content {
@@ -1027,7 +1137,10 @@ export class AdminDashboardComponent implements OnInit {
 
     this.clubService.getAll().subscribe({
       next: (clubs: ClubResponse[]) => {
-        const clubList = clubs || [];
+        // Filter to show only the 4 specified clubs: WEBEST, ENACTUS, ELITE, FEYSA
+        const clubList = (clubs || []).filter(club => 
+          ['WEBEST', 'ENACTUS', 'ELITE', 'FEYSA'].includes(club.name?.toUpperCase())
+        );
         const clubsCount = clubList.length;
 
         this.eventService.getAll(0, 100).subscribe({
@@ -1051,24 +1164,17 @@ export class AdminDashboardComponent implements OnInit {
                   this.stats = [
                     {
                       title: 'Clubs',
-                      value: clubsCount,
+                      value: clubsCount > 0 ? clubsCount : 'Aucun',
                       icon: 'fas fa-building',
                       color: 'linear-gradient(135deg, #2ed573, #26c965)',
                       gradient: 'linear-gradient(135deg, rgba(46, 213, 115, 0.1), rgba(38, 201, 101, 0.1))'
                     },
                     {
                       title: 'Événements',
-                      value: eventsCount,
+                      value: eventsCount > 0 ? eventsCount : 'Aucun',
                       icon: 'fas fa-calendar-alt',
                       color: 'linear-gradient(135deg, #ffa502, #ff9500)',
                       gradient: 'linear-gradient(135deg, rgba(255, 165, 2, 0.1), rgba(255, 149, 0, 0.1))'
-                    },
-                    {
-                      title: 'Recettes',
-                      value: totalPayments.toFixed(2) + ' DH',
-                      icon: 'fas fa-money-bill-wave',
-                      color: 'linear-gradient(135deg, #00d2d3, #00b8b8)',
-                      gradient: 'linear-gradient(135deg, rgba(0, 210, 211, 0.1), rgba(0, 184, 184, 0.1))'
                     }
                   ];
                   this.loading = false;
@@ -1078,14 +1184,14 @@ export class AdminDashboardComponent implements OnInit {
                   this.stats = [
                     {
                       title: 'Clubs',
-                      value: clubsCount,
+                      value: clubsCount > 0 ? clubsCount : 'Aucun',
                       icon: 'fas fa-building',
                       color: 'linear-gradient(135deg, #2ed573, #26c965)',
                       gradient: 'linear-gradient(135deg, rgba(46, 213, 115, 0.1), rgba(38, 201, 101, 0.1))'
                     },
                     {
                       title: 'Événements',
-                      value: eventsCount,
+                      value: eventsCount > 0 ? eventsCount : 'Aucun',
                       icon: 'fas fa-calendar-alt',
                       color: 'linear-gradient(135deg, #ffa502, #ff9500)',
                       gradient: 'linear-gradient(135deg, rgba(255, 165, 2, 0.1), rgba(255, 149, 0, 0.1))'
@@ -1121,7 +1227,10 @@ export class AdminDashboardComponent implements OnInit {
   private loadClubs(): void {
     this.clubService.getAll().subscribe({
       next: (clubs: ClubResponse[]) => {
-        this.clubs = clubs || [];
+        // Filter to show only the 4 specified clubs: WEBEST, ENACTUS, ELITE, FEYSA
+        this.clubs = (clubs || []).filter(club => 
+          ['WEBEST', 'ENACTUS', 'ELITE', 'FEYSA'].includes(club.name?.toUpperCase())
+        );
         console.log('Clubs chargés:', this.clubs);
       },
       error: (err: any) => console.error('Erreur chargement clubs:', err)

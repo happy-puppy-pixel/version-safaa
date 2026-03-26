@@ -44,11 +44,7 @@ import { AuthService } from '../../core/services/auth.service';
         @for (club of clubs; track club.id) {
           <div class="club-card">
             <div class="club-logo">
-              @if (club.name.toLowerCase() === 'webest') {
-                <img src="/assets/default-club.jpg" [alt]="club.name" class="club-logo-img" />
-              } @else {
-                <i class="fas fa-users"></i>
-              }
+              <img [src]="getClubImage(club.name)" [alt]="club.name" class="club-logo-img" />
               <div class="club-overlay">
                 <div class="club-category">{{ club.category || 'Club Étudiant' }}</div>
               </div>
@@ -429,7 +425,10 @@ export class ClubListComponent implements OnInit {
     
     this.clubService.getAll().subscribe({
       next: (data) => {
-        this.clubs = data || [];
+        // Filter to show only the 4 specified clubs: WEBEST, ENACTUS, ELITE, FEYSA
+        this.clubs = (data || []).filter(club => 
+          ['WEBEST', 'ENACTUS', 'ELITE', 'FEYSA'].includes(club.name?.toUpperCase())
+        );
         this.loading = false;
         if (this.clubs.length === 0) {
           this.error = 'Aucun club disponible pour le moment';
@@ -484,5 +483,20 @@ export class ClubListComponent implements OnInit {
         setTimeout(() => { this.error = ''; }, 5000);
       }
     });
+  }
+
+  getClubImage(clubName: string): string {
+    switch(clubName?.toLowerCase()) {
+      case 'webest':
+        return '/assets/webest .jpeg';
+      case 'enactus':
+        return '/assets/enactus 1.jpeg';
+      case 'feysa':
+        return '/assets/Aya Hamdaoui Faysa.png';
+      case 'elite':
+        return '/assets/Haytam Maalmin Elite.jpeg';
+      default:
+        return '/assets/default-club.jpg';
+    }
   }
 }
