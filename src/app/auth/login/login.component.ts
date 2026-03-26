@@ -114,42 +114,6 @@ import { finalize } from 'rxjs';
               </div>
             </div>
 
-            <!-- Responsable RH -->
-            <div class="test-account-card" (click)="fillCredentials('rh&#64;estn.ac.ma', 'rh123')">
-              <div class="test-account-role rh">
-                <i class="fas fa-user-friends"></i>
-                <span>Responsable RH</span>
-              </div>
-              <div class="test-account-details">
-                <div><i class="fas fa-envelope"></i> rh&#64;estn.ac.ma</div>
-                <div><i class="fas fa-lock"></i> rh123</div>
-              </div>
-            </div>
-
-            <!-- Responsable Finances -->
-            <div class="test-account-card" (click)="fillCredentials('finance&#64;estn.ac.ma', 'finance123')">
-              <div class="test-account-role finance">
-                <i class="fas fa-money-bill-wave"></i>
-                <span>Responsable Finances</span>
-              </div>
-              <div class="test-account-details">
-                <div><i class="fas fa-envelope"></i> finance&#64;estn.ac.ma</div>
-                <div><i class="fas fa-lock"></i> finance123</div>
-              </div>
-            </div>
-
-            <!-- Responsable Médias -->
-            <div class="test-account-card" (click)="fillCredentials('media&#64;estn.ac.ma', 'media123')">
-              <div class="test-account-role media">
-                <i class="fas fa-photo-video"></i>
-                <span>Responsable Médias</span>
-              </div>
-              <div class="test-account-details">
-                <div><i class="fas fa-envelope"></i> media&#64;estn.ac.ma</div>
-                <div><i class="fas fa-lock"></i> media123</div>
-              </div>
-            </div>
-
             <!-- Étudiant -->
             <div class="test-account-card" (click)="fillCredentials('etudiant&#64;estn.ac.ma', 'etudiant123')">
               <div class="test-account-role student">
@@ -418,21 +382,6 @@ import { finalize } from 'rxjs';
       &.president {
         color: #ffa502;
         i { color: #ffa502; }
-      }
-
-      &.rh {
-        color: #2ecc71;
-        i { color: #2ecc71; }
-      }
-
-      &.finance {
-        color: #3498db;
-        i { color: #3498db; }
-      }
-
-      &.media {
-        color: #9b59b6;
-        i { color: #9b59b6; }
       }
 
       &.logistics {

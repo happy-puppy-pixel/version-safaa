@@ -1,14 +1,16 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ClubService, ClubResponse } from '../../core/services/club.service';
 import { MembershipService } from '../../core/services/membership.service';
 import { AuthService } from '../../core/services/auth.service';
+import { MembershipRequestService, MembershipRequestDTO } from '../../core/services/membership-request.service';
 
 @Component({
   selector: 'app-club-list',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, ReactiveFormsModule],
   template: `
     <div class="clubs-page">
       <div class="page-header">
@@ -80,14 +82,9 @@ import { AuthService } from '../../core/services/auth.service';
                   <i class="fas fa-eye"></i>
                   <span>Voir détails</span>
                 </a>
-                <button class="btn-outline" (click)="joinClub(club.id)" [disabled]="joiningClubId === club.id" type="button">
-                  @if (joiningClubId === club.id) {
-                    <i class="fas fa-spinner fa-spin"></i>
-                    <span>Envoi...</span>
-                  } @else {
-                    <i class="fas fa-user-plus"></i>
-                    <span>Rejoindre</span>
-                  }
+                <button class="btn-outline" (click)="openJoinModal(club)" type="button">
+                  <i class="fas fa-user-plus"></i>
+                  <span>+ REJOINDRE</span>
                 </button>
               </div>
             </div>
@@ -113,6 +110,49 @@ import { AuthService } from '../../core/services/auth.service';
         <div class="empty-state">
           <i class="fas fa-users"></i>
           <p>Aucun club disponible pour le moment</p>
+        </div>
+      }
+
+      <!-- Membership Request Modal -->
+      @if (showJoinModal) {
+        <div class="modal-overlay" (click)="closeJoinModal()">
+          <div class="modal-box" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+              <h3>Rejoindre {{ selectedClub?.name }}</h3>
+              <button (click)="closeJoinModal()">✕</button>
+            </div>
+
+            <form [formGroup]="joinForm" (ngSubmit)="submitJoinRequest()">
+              <div class="form-group">
+                <label>Nom complet *</label>
+                <input formControlName="fullName" type="text" placeholder="Votre nom complet" />
+              </div>
+              <div class="form-group">
+                <label>Email *</label>
+                <input formControlName="email" type="email" placeholder="votre@email.com" />
+              </div>
+              <div class="form-group">
+                <label>Téléphone *</label>
+                <input formControlName="phone" type="tel" placeholder="06XXXXXXXX" />
+              </div>
+              <div class="form-group">
+                <label>N° Étudiant / CNE *</label>
+                <input formControlName="studentId" type="text" placeholder="CNE ou N° étudiant" />
+              </div>
+              <div class="form-group">
+                <label>Message / Motivation (optionnel)</label>
+                <textarea formControlName="motivation" rows="3"
+                          placeholder="Pourquoi voulez-vous rejoindre ce club ?"></textarea>
+              </div>
+
+              <div class="modal-actions">
+                <button type="button" class="btn-cancel" (click)="closeJoinModal()">Annuler</button>
+                <button type="submit" class="btn-submit" [disabled]="joinForm.invalid || submitting">
+                  {{ submitting ? 'Envoi...' : 'Envoyer la demande' }}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       }
     </div>
@@ -380,6 +420,135 @@ import { AuthService } from '../../core/services/auth.service';
       i { font-size: 1.25rem; }
     }
 
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 1rem;
+    }
+
+    .modal-box {
+      background: white;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 500px;
+      padding: 2rem;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .modal-header h3 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .modal-header button {
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: var(--text-light);
+      padding: 0.5rem;
+      border-radius: 50%;
+      transition: var(--transition);
+    }
+
+    .modal-header button:hover {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border: 2px solid #e5e7eb;
+      border-radius: 10px;
+      outline: none;
+      font-family: inherit;
+      transition: border-color 0.2s;
+      box-sizing: border-box;
+      font-size: 0.95rem;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus {
+      border-color: #4299e1;
+    }
+
+    .form-group input.ng-invalid.ng-touched,
+    .form-group textarea.ng-invalid.ng-touched {
+      border-color: var(--danger);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: flex-end;
+      margin-top: 1.5rem;
+    }
+
+    .btn-cancel {
+      padding: 0.75rem 1.5rem;
+      border: 2px solid #e5e7eb;
+      background: white;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: var(--transition);
+    }
+
+    .btn-cancel:hover {
+      border-color: var(--border);
+      background: var(--border-light);
+    }
+
+    .btn-submit {
+      padding: 0.75rem 1.5rem;
+      background: #4299e1;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 700;
+      transition: var(--transition);
+    }
+
+    .btn-submit:hover:not(:disabled) {
+      background: #3182ce;
+      transform: translateY(-1px);
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
     @media (max-width: 768px) {
       .clubs-grid {
         grid-template-columns: 1fr;
@@ -407,6 +576,8 @@ import { AuthService } from '../../core/services/auth.service';
 export class ClubListComponent implements OnInit {
   private readonly clubService = inject(ClubService);
   private readonly membershipService = inject(MembershipService);
+  private readonly membershipRequestService = inject(MembershipRequestService);
+  private readonly fb = inject(FormBuilder);
   readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
@@ -415,8 +586,25 @@ export class ClubListComponent implements OnInit {
   error = '';
   joinMessage = '';
 
+  // Modal properties
+  showJoinModal = false;
+  selectedClub: ClubResponse | null = null;
+  joinForm!: FormGroup;
+  submitting = false;
+
   ngOnInit(): void {
     this.loadClubs();
+    this.initializeForm();
+  }
+
+  private initializeForm(): void {
+    this.joinForm = this.fb.group({
+      fullName: ['', [Validators.required]],
+      email: ['', [Validators.required, Validators.email]],
+      phone: ['', [Validators.required]],
+      studentId: ['', [Validators.required]],
+      motivation: ['']
+    });
   }
 
   private loadClubs(): void {
@@ -450,33 +638,71 @@ export class ClubListComponent implements OnInit {
 
   joiningClubId: number | null = null;
 
-  joinClub(clubId: number): void {
+  openJoinModal(club: ClubResponse): void {
     if (!this.auth.isLoggedIn()) {
       this.router.navigate(['/auth/login']);
       return;
     }
-    this.joinMessage = '';
+
+    this.selectedClub = club;
+    this.showJoinModal = true;
     this.error = '';
-    this.joiningClubId = clubId;
-    this.membershipService.request(clubId).subscribe({
+    this.joinMessage = '';
+
+    // Pre-fill form with user data if available
+    const currentUser = this.auth.getCurrentUserData();
+    if (currentUser) {
+      this.joinForm.patchValue({
+        fullName: `${currentUser.firstName} ${currentUser.lastName}`,
+        email: currentUser.email,
+        studentId: currentUser.studentId || ''
+      });
+    }
+  }
+
+  closeJoinModal(): void {
+    this.showJoinModal = false;
+    this.selectedClub = null;
+    this.joinForm.reset();
+  }
+
+  submitJoinRequest(): void {
+    if (this.joinForm.invalid || !this.selectedClub) {
+      return;
+    }
+
+    this.submitting = true;
+    this.error = '';
+    this.joinMessage = '';
+
+    const formData = this.joinForm.value;
+    const request: MembershipRequestDTO = {
+      clubId: Number(this.selectedClub.id),
+      clubName: this.selectedClub.name,
+      fullName: formData.fullName,
+      email: formData.email,
+      phone: formData.phone,
+      studentId: formData.studentId,
+      motivation: formData.motivation
+    };
+
+    this.membershipRequestService.submit(request).subscribe({
       next: () => {
-        this.joinMessage = 'Demande envoyée avec succès';
-        this.joiningClubId = null;
+        this.joinMessage = 'Votre demande a été envoyée avec succès !';
+        this.submitting = false;
+        this.closeJoinModal();
         setTimeout(() => { this.joinMessage = ''; }, 5000);
       },
       error: (e) => {
-        this.joiningClubId = null;
+        this.submitting = false;
         const msg = e.error?.message || e.error?.error || e.message;
         if (e.status === 409 || (msg && msg.toLowerCase().includes('already'))) {
-          this.error = 'Vous êtes déjà membre de ce club ou une demande est en cours';
+          this.error = 'Vous avez déjà une demande en cours pour ce club';
         } else if (e.status === 401 || e.status === 403) {
           this.error = 'Session expirée. Veuillez vous reconnecter.';
           this.router.navigate(['/auth/login']);
         } else if (e.status === 0) {
           this.error = 'Impossible de contacter le serveur. Vérifiez que le backend est démarré.';
-        } else if (e.status === 404 || e.status === 500) {
-          this.error = 'L\'endpoint POST /api/memberships/request n\'est pas encore implémenté dans le backend. Cette fonctionnalité sera disponible une fois l\'endpoint créé.';
-          console.error('Détails erreur:', e.error);
         } else {
           this.error = msg || 'Erreur lors de l\'envoi de la demande';
         }
